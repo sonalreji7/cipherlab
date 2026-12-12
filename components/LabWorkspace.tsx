@@ -1,0 +1,640 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
+import {
+  caesarBruteForce,
+  caesarDecrypt,
+  caesarEncrypt,
+  caesarTrace,
+} from "@/lib/crypto/caesar";
+import {
+  crackVigenere,
+  estimateKeyLengthByIoC,
+  indexOfCoincidence,
+  kasiskiExamination,
+  vigenereDecrypt,
+  vigenereEncrypt,
+  vigenereTrace,
+} from "@/lib/crypto/vigenere";
+import { CipherWheel } from "./CipherWheel";
+import { TabulaRectaGrid } from "./TabulaRectaGrid";
+import { PrimeSieveGrid } from "./PrimeSieveGrid";
+import { ModularClock } from "./ModularClock";
+import { RsaFlowVisualizer } from "./RsaFlowVisualizer";
+import { FrequencyBarChart } from "./FrequencyBarChart";
+import { FactorRaceWorkerPanel } from "./FactorRaceWorkerPanel";
+import { CipherComparisonPanel } from "./CipherComparisonPanel";
+import { PlaybackControls, type PlaybackSpeed } from "./PlaybackControls";
+import { ArrowRight, FlaskConical, Trophy } from "lucide-react";
+
+import { LAB_STATIONS, type StationId } from "@/lib/lab/stations";
+
+function CaesarStation() {
+  const [text, setText] = useState("HELLO, CipherLab!");
+  const [shift, setShift] = useState(3);
+  const [mode, setMode] = useState<"encrypt" | "decrypt">("encrypt");
+  const [stepIndex, setStepIndex] = useState<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+
+  const steps = useMemo(
+    () => caesarTrace(text, shift, mode),
+    [text, shift, mode]
+  );
+  const fullOutput = useMemo(
+    () => (mode === "encrypt" ? caesarEncrypt(text, shift) : caesarDecrypt(text, shift)),
+    [text, shift, mode]
+  );
+
+  const effectiveStep = Math.min(stepIndex ?? steps.length, steps.length);
+
+  useEffect(() => {
+    if (!isPlaying || effectiveStep >= steps.length) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const current = prev ?? steps.length;
+        if (current + 1 >= steps.length) {
+          setIsPlaying(false);
+          return steps.length;
+        }
+        return current + 1;
+      });
+    }, Math.round(550 / speed));
+    return () => window.clearInterval(id);
+  }, [isPlaying, speed, effectiveStep, steps.length]);
+
+  const currentStep =
+    effectiveStep > 0 && effectiveStep <= steps.length
+      ? steps[effectiveStep - 1]
+      : null;
+  const activePlain =
+    currentStep?.isLetter
+      ? mode === "encrypt"
+        ? currentStep.alphaIndex
+        : currentStep.shiftedIndex
+      : null;
+  const activeCipher =
+    currentStep?.isLetter
+      ? mode === "encrypt"
+        ? currentStep.shiftedIndex
+        : currentStep.alphaIndex
+      : null;
+
+  const partialOutput = steps
+    .slice(0, effectiveStep)
+    .map((s) => s.outputChar)
+    .join("");
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+      <div className="lab-panel rounded-xl p-4 flex flex-col items-center justify-center">
+        <CipherWheel
+          shift={shift}
+          onShiftChange={setShift}
+          activePlainIndex={activePlain}
+          activeCipherIndex={activeCipher}
+          mode={mode}
+        />
+      </div>
+
+      <div className="lab-panel rounded-xl p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+            Interactive Caesar Workbench
+          </h3>
+          <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-xs">
+            <button
+              type="button"
+              onClick={() => setMode("encrypt")}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === "encrypt"
+                  ? "bg-emerald-500/20 text-emerald-300"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Encrypt
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("decrypt")}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === "decrypt"
+                  ? "bg-cyan-500/20 text-cyan-300"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Decrypt
+            </button>
+          </div>
+        </div>
+
+        <label className="block space-y-1.5 font-mono text-xs">
+          <span className="text-slate-300">
+            {mode === "encrypt" ? "Plaintext Input" : "Ciphertext Input"} (shifts A–Z only, preserves case &amp; punctuation)
+          </span>
+          <textarea
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          />
+        </label>
+
+        <PlaybackControls
+          label="Caesar trace"
+          isPlaying={isPlaying}
+          onTogglePlay={() => {
+            if (effectiveStep >= steps.length) setStepIndex(0);
+            setIsPlaying((p) => !p);
+          }}
+          onStep={() => {
+            setIsPlaying(false);
+            setStepIndex((s) => Math.min(steps.length, (s ?? steps.length) + 1));
+          }}
+          onReset={() => {
+            setIsPlaying(false);
+            setStepIndex(0);
+          }}
+          speed={speed}
+          onSpeedChange={setSpeed}
+          currentStep={effectiveStep}
+          totalSteps={steps.length}
+        />
+
+        <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 space-y-2 font-mono">
+          <div className="flex items-center justify-between text-[11px] text-slate-400">
+            <span>{mode === "encrypt" ? "CIPHERTEXT OUTPUT" : "PLAINTEXT OUTPUT"}</span>
+            {currentStep && (
+              <span className="text-amber-300">
+                {currentStep.isLetter
+                  ? `${currentStep.inputChar} (${currentStep.alphaIndex}) → ${currentStep.outputChar} (${currentStep.shiftedIndex})`
+                  : `Non-letter '${currentStep.inputChar}' preserved`}
+              </span>
+            )}
+          </div>
+          <p className="min-h-[2.5rem] break-words text-base font-bold text-emerald-300">
+            {partialOutput || <span className="text-slate-600">Press Play or Step...</span>}
+          </p>
+          <div className="pt-1 flex justify-between items-center text-[11px] text-slate-500 border-t border-slate-800/80">
+            <span>Full result: {fullOutput}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setText(fullOutput);
+                setMode(mode === "encrypt" ? "decrypt" : "encrypt");
+              }}
+              className="text-cyan-400 hover:underline"
+            >
+              Swap to {mode === "encrypt" ? "Decrypt" : "Encrypt"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VigenereStation() {
+  const [text, setText] = useState("ATTACKATDAWN");
+  const [keyInput, setKeyInput] = useState("LEMON");
+  const [mode, setMode] = useState<"encrypt" | "decrypt">("encrypt");
+  const [stepIndex, setStepIndex] = useState<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+
+  const computed = useMemo(() => {
+    try {
+      const steps = vigenereTrace(text, keyInput, mode);
+      const output =
+        mode === "encrypt"
+          ? vigenereEncrypt(text, keyInput)
+          : vigenereDecrypt(text, keyInput);
+      return { steps, output, error: null };
+    } catch (err) {
+      return {
+        steps: [],
+        output: "",
+        error: err instanceof Error ? err.message : "Invalid Vigenère key.",
+      };
+    }
+  }, [text, keyInput, mode]);
+
+  const effectiveStep = Math.min(
+    stepIndex ?? computed.steps.length,
+    computed.steps.length
+  );
+
+  useEffect(() => {
+    if (!isPlaying || effectiveStep >= computed.steps.length) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const current = prev ?? computed.steps.length;
+        if (current + 1 >= computed.steps.length) {
+          setIsPlaying(false);
+          return computed.steps.length;
+        }
+        return current + 1;
+      });
+    }, Math.round(600 / speed));
+    return () => window.clearInterval(id);
+  }, [isPlaying, speed, effectiveStep, computed.steps.length]);
+
+  const partialOutput = computed.steps
+    .slice(0, effectiveStep)
+    .map((s) => s.outputChar)
+    .join("");
+
+  return (
+    <div className="space-y-6">
+      <div className="lab-panel rounded-xl p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+            Vigenère Polyalphabetic Cipher
+          </h3>
+          <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-xs">
+            <button
+              type="button"
+              onClick={() => setMode("encrypt")}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === "encrypt"
+                  ? "bg-emerald-500/20 text-emerald-300"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Encrypt
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("decrypt")}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === "decrypt"
+                  ? "bg-cyan-500/20 text-cyan-300"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Decrypt
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
+          <label className="space-y-1 font-mono text-xs">
+            <span className="text-slate-300">
+              {mode === "encrypt" ? "Plaintext" : "Ciphertext"}
+            </span>
+            <input
+              type="text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            />
+          </label>
+          <label className="space-y-1 font-mono text-xs">
+            <span className="text-slate-300">Keyword (A–Z)</span>
+            <input
+              type="text"
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-amber-300 uppercase"
+            />
+          </label>
+        </div>
+
+        {computed.error ? (
+          <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+            {computed.error}
+          </p>
+        ) : (
+          <>
+            <PlaybackControls
+              label="Vigenère Tabula Recta"
+              isPlaying={isPlaying}
+              onTogglePlay={() => {
+                if (effectiveStep >= computed.steps.length) setStepIndex(0);
+                setIsPlaying((p) => !p);
+              }}
+              onStep={() => {
+                setIsPlaying(false);
+                setStepIndex((s) =>
+                  Math.min(computed.steps.length, (s ?? computed.steps.length) + 1)
+                );
+              }}
+              onReset={() => {
+                setIsPlaying(false);
+                setStepIndex(0);
+              }}
+              speed={speed}
+              onSpeedChange={setSpeed}
+              currentStep={effectiveStep}
+              totalSteps={computed.steps.length}
+            />
+
+            <div className="rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2.5 font-mono text-sm flex flex-wrap items-center justify-between gap-2">
+              <span className="text-emerald-300 font-bold break-all">
+                Output: {partialOutput || "—"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(computed.output);
+                  setMode(mode === "encrypt" ? "decrypt" : "encrypt");
+                  setStepIndex(null);
+                  setIsPlaying(false);
+                }}
+                className="text-xs text-cyan-400 hover:underline"
+              >
+                Swap to {mode === "encrypt" ? "Decrypt" : "Encrypt"}
+              </button>
+            </div>
+
+            <TabulaRectaGrid
+              steps={computed.steps}
+              activeStepIndex={effectiveStep}
+              mode={mode}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AttacksStation() {
+  const [attackText, setAttackText] = useState(
+    "LXFOPVEFRNHR! Lxfopv ef rnhr. Frequency analysis and Kasiski examination reveal repeated polyalphabetic structures when enough ciphertext is intercepted."
+  );
+  const [vigenereCipher, setVigenereCipher] = useState(() =>
+    vigenereEncrypt(
+      "Cryptography connects pure number theory with practical digital security. When a repeating keyword is used in a polyalphabetic cipher, repeated English trigrams align at multiples of the key length, allowing Kasiski examination and Friedman index of coincidence to expose the period.",
+      "CIPHER"
+    )
+  );
+
+  // Caesar sweep animation
+  const [sweepShift, setSweepShift] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [candidateLen, setCandidateLen] = useState(6);
+
+  const caesarRanked = useMemo(() => caesarBruteForce(attackText), [attackText]);
+  const sweepPreview = useMemo(
+    () => caesarDecrypt(attackText, sweepShift),
+    [attackText, sweepShift]
+  );
+
+  const iocValue = useMemo(() => indexOfCoincidence(vigenereCipher), [vigenereCipher]);
+  const iocLengths = useMemo(
+    () => estimateKeyLengthByIoC(vigenereCipher, 12),
+    [vigenereCipher]
+  );
+  const kasiski = useMemo(() => kasiskiExamination(vigenereCipher), [vigenereCipher]);
+  const vigenereCracked = useMemo(() => {
+    try {
+      return crackVigenere(vigenereCipher, candidateLen);
+    } catch {
+      return null;
+    }
+  }, [vigenereCipher, candidateLen]);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const id = window.setInterval(() => {
+      setSweepShift((prev) => {
+        if (prev >= 25) {
+          setIsPlaying(false);
+          return 25;
+        }
+        return prev + 1;
+      });
+    }, Math.round(450 / speed));
+    return () => window.clearInterval(id);
+  }, [isPlaying, speed]);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Live Frequency Analysis + Caesar Brute Force Sweep */}
+        <div className="lab-panel rounded-xl p-4 space-y-4">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">
+            Live Frequency Analysis &amp; Chi-Squared Sweep
+          </h3>
+          <textarea
+            rows={3}
+            value={attackText}
+            onChange={(e) => setAttackText(e.target.value)}
+            aria-label="Ciphertext for live frequency attack"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100"
+          />
+
+          <PlaybackControls
+            label="Caesar brute-force sweep"
+            isPlaying={isPlaying}
+            onTogglePlay={() => {
+              if (sweepShift >= 25) setSweepShift(0);
+              setIsPlaying((p) => !p);
+            }}
+            onStep={() => {
+              setIsPlaying(false);
+              setSweepShift((s) => Math.min(25, s + 1));
+            }}
+            onReset={() => {
+              setIsPlaying(false);
+              setSweepShift(0);
+            }}
+            speed={speed}
+            onSpeedChange={setSpeed}
+            currentStep={sweepShift}
+            totalSteps={25}
+          />
+
+          <FrequencyBarChart text={sweepPreview} height={220} />
+
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs space-y-1.5">
+            <div className="flex justify-between text-amber-300">
+              <span>Testing Shift k = {sweepShift}</span>
+              <span>Top Chi² Shift: k = {caesarRanked[0]?.shift ?? 0}</span>
+            </div>
+            <p className="text-slate-300 break-words">{sweepPreview.slice(0, 140)}</p>
+          </div>
+        </div>
+
+        {/* Vigenère Kasiski + IoC Cracker */}
+        <div className="lab-panel rounded-xl p-4 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+              Vigenère Kasiski &amp; Index of Coincidence Cracker
+            </h3>
+            <p className="text-xs text-slate-400">
+              English prose has IoC ≈ 0.0667; polyalphabetic ciphertext flattens toward 0.0385.
+            </p>
+          </div>
+
+          <textarea
+            rows={3}
+            value={vigenereCipher}
+            onChange={(e) => setVigenereCipher(e.target.value)}
+            aria-label="Vigenère ciphertext for Kasiski and IoC analysis"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100"
+          />
+
+          <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+            <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5">
+              <div className="text-slate-400">Overall IoC</div>
+              <div className="mt-0.5 text-sm font-bold text-cyan-300">
+                {iocValue.toFixed(4)}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5">
+              <div className="text-slate-400">Top Kasiski Lengths</div>
+              <div className="mt-0.5 text-sm font-bold text-amber-300">
+                {kasiski.candidates
+                  .slice(0, 4)
+                  .map((c) => c.length)
+                  .join(", ") || "Need longer text"}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="text-slate-400">Test Key Length L:</span>
+            {[2, 3, 4, 5, 6, 7, 8].map((len) => (
+              <button
+                key={len}
+                type="button"
+                onClick={() => setCandidateLen(len)}
+                className={`rounded px-2 py-1 ${
+                  candidateLen === len
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                    : "border border-slate-800 bg-slate-900 text-slate-400"
+                }`}
+              >
+                {len}
+              </button>
+            ))}
+            {iocLengths[0] && (
+              <span className="ml-auto text-cyan-300">
+                Best IoC L={iocLengths[0].length} ({iocLengths[0].averageIoC.toFixed(4)})
+              </span>
+            )}
+          </div>
+
+          {vigenereCracked && (
+            <div className="rounded-lg border border-emerald-500/30 bg-slate-950 p-3 font-mono text-xs space-y-1">
+              <div className="text-emerald-300 font-bold">
+                Recovered Key (L={candidateLen}): {vigenereCracked.key}
+              </div>
+              <p className="text-slate-300 break-words">
+                {vigenereCracked.plaintext.slice(0, 180)}
+                {vigenereCracked.plaintext.length > 180 ? "…" : ""}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Web Worker Factor Search */}
+      <FactorRaceWorkerPanel />
+    </div>
+  );
+}
+
+export function LabWorkspace() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const paramStation = searchParams.get("station") as StationId | null;
+
+  const validIds = new Set(LAB_STATIONS.map((s) => s.id));
+  const [fallbackStation, setFallbackStation] = useState<StationId>("caesar");
+  const activeStation: StationId =
+    paramStation && validIds.has(paramStation) ? paramStation : fallbackStation;
+
+  const handleSelectStation = (id: StationId) => {
+    setFallbackStation(id);
+    router.replace(`/lab?station=${id}`, { scroll: false });
+  };
+
+  const currentMeta =
+    LAB_STATIONS.find((s) => s.id === activeStation) ?? LAB_STATIONS[0];
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
+      {/* Lab Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>FREE EXPLORATION LAB · NO SCORES OR TIMERS</span>
+          </div>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Interactive Cryptography Workbench
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Explore all 7 stations at your own pace with play, pause, step, and speed controls.
+          </p>
+        </div>
+
+        {currentMeta.missionId && (
+          <Link
+            href={`/game?mission=${currentMeta.missionId}`}
+            className="inline-flex items-center gap-2 self-start rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+          >
+            <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            <span>Test Skills in Game Mission</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+
+      {/* Station Tabs */}
+      <div
+        role="tablist"
+        aria-label="Cryptography lab stations"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+      >
+        {LAB_STATIONS.map((station) => {
+          const active = station.id === activeStation;
+          return (
+            <button
+              key={station.id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => handleSelectStation(station.id)}
+              className={`rounded-xl border p-3 text-left transition ${
+                active
+                  ? "border-emerald-400/60 bg-emerald-500/15 shadow-[0_0_20px_rgba(16,185,129,0.16)]"
+                  : "border-slate-800 bg-slate-950/70 hover:border-slate-700 hover:bg-slate-900/70"
+              }`}
+            >
+              <div className="font-mono text-[10px] uppercase text-emerald-400">
+                Station 0{station.number}
+              </div>
+              <div className="mt-0.5 text-xs font-bold text-slate-100">
+                {station.title}
+              </div>
+              <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">
+                {station.subtitle}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Station Content */}
+      <section
+        aria-label={`Station ${currentMeta.number}: ${currentMeta.title}`}
+        className="lab-card rounded-2xl p-4 sm:p-6"
+      >
+        {activeStation === "caesar" && <CaesarStation />}
+        {activeStation === "vigenere" && <VigenereStation />}
+        {activeStation === "primes" && <PrimeSieveGrid />}
+        {activeStation === "modular" && <ModularClock />}
+        {activeStation === "rsa" && <RsaFlowVisualizer />}
+        {activeStation === "attacks" && <AttacksStation />}
+        {activeStation === "comparison" && <CipherComparisonPanel />}
+      </section>
+    </div>
+  );
+}
