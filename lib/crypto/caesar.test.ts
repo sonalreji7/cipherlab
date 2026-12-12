@@ -21,9 +21,11 @@ describe("Caesar cipher", () => {
     expect(caesarDecrypt(encrypted, 5)).toBe(input);
   });
 
-  it("normalizes negative and large shifts modulo 26", () => {
+  it("normalizes negative, large, and non-finite shifts safely modulo 26", () => {
     expect(normalizeShift(-3)).toBe(23);
     expect(normalizeShift(29)).toBe(3);
+    expect(normalizeShift(Number.NaN)).toBe(0);
+    expect(normalizeShift(Number.POSITIVE_INFINITY)).toBe(0);
     expect(caesarEncrypt("HELLO", 29)).toBe("KHOOR");
     expect(caesarEncrypt("KHOOR", -3)).toBe("HELLO");
   });

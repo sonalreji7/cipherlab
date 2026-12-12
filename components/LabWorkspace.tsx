@@ -142,6 +142,29 @@ function CaesarStation() {
           />
         </label>
 
+        <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+          {[
+            { label: "Canonical (+3)", text: "HELLO", shift: 3, mode: "encrypt" as const },
+            { label: "Attack (+7)", text: "ATTACK AT DAWN!", shift: 7, mode: "encrypt" as const },
+            { label: "Wrap (+29 → +3)", text: "HELLO, CipherLab!", shift: 29, mode: "encrypt" as const },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setMode(preset.mode);
+                setText(preset.text);
+                setShift(preset.shift);
+                setStepIndex(null);
+              }}
+              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-emerald-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
         <PlaybackControls
           label="Caesar trace"
           isPlaying={isPlaying}
@@ -306,6 +329,28 @@ function VigenereStation() {
           </label>
         </div>
 
+        <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+          {[
+            { label: "Vector: ATTACKATDAWN / LEMON", text: "ATTACKATDAWN", key: "LEMON" },
+            { label: "Punctuation: Crypto 2026! / CIPHER", text: "Hello, Crypto 2026!", key: "CIPHER" },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setMode("encrypt");
+                setText(preset.text);
+                setKeyInput(preset.key);
+                setStepIndex(null);
+              }}
+              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-amber-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
         {computed.error ? (
           <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
             {computed.error}
@@ -455,7 +500,7 @@ function AttacksStation() {
           <FrequencyBarChart text={sweepPreview} height={220} />
 
           <div className="rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-950">
-            <div className="flex justify-between font-semibold text-amber-700 dark:text-amber-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-amber-700 dark:text-amber-300">
               <span>Testing Shift k = {sweepShift}</span>
               <span>Top Chi² Shift: k = {caesarRanked[0]?.shift ?? 0}</span>
             </div>

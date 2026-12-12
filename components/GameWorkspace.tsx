@@ -331,13 +331,10 @@ export function GameWorkspace() {
     try {
       const steps = vigenereTrace(
         VIGENERE_MISSION_CIPHERTEXT,
-        vigKeyGuess || "A",
+        vigKeyGuess,
         "decrypt"
       );
-      const decoded = vigenereDecrypt(
-        VIGENERE_MISSION_CIPHERTEXT,
-        vigKeyGuess || "A"
-      );
+      const decoded = vigenereDecrypt(VIGENERE_MISSION_CIPHERTEXT, vigKeyGuess);
       return { steps, decoded, error: null };
     } catch {
       return { steps: [], decoded: "", error: "Key must contain letters A–Z." };
@@ -464,6 +461,16 @@ export function GameWorkspace() {
           <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
             Run Score: {exhibitionScore} pts · Cleared in run: {exhibitionCleared.length}/5
           </p>
+          {!exhibitionActive && exhibitionSecondsLeft === 0 && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-200"
+            >
+              {exhibitionScore > 0
+                ? `Time's up! Click "Save Run (${exhibitionScore} pts)" to post ${callsign.trim() || "AGENT"} to the leaderboard.`
+                : "Time's up! Click Start 3:00 Run anytime for a fresh exhibition round."}
+            </p>
+          )}
         </div>
       </div>
 
@@ -671,7 +678,7 @@ export function GameWorkspace() {
                               vigenereDecrypt(VIGENERE_MISSION_CIPHERTEXT, val)
                             );
                           } catch {
-                            // ignore invalid partial key
+                            setVigPlainGuess("");
                           }
                         }}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-amber-700 uppercase dark:border-slate-700 dark:bg-slate-950 dark:text-amber-300"
@@ -689,6 +696,15 @@ export function GameWorkspace() {
                       />
                     </label>
                   </div>
+
+                  {vigPreview.error && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-700 dark:text-rose-300"
+                    >
+                      {vigPreview.error}
+                    </p>
+                  )}
 
                   <TabulaRectaGrid
                     steps={vigPreview.steps}

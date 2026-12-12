@@ -20,8 +20,10 @@ import { PlaybackControls, type PlaybackSpeed } from "./PlaybackControls";
 import {
   AlertTriangle,
   Cpu,
+  FileSignature,
   KeyRound,
   Lock,
+  ShieldAlert,
   ShieldCheck,
   Unlock,
   UserCheck,
@@ -43,6 +45,8 @@ export function RsaFlowVisualizer() {
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
 
   const [packetStage, setPacketStage] = useState<"alice" | "eve" | "bob">("bob");
+  const [tamperFactor, setTamperFactor] = useState<2 | 3 | 5>(2);
+  const [signTampered, setSignTampered] = useState(false);
 
   const [oaepBundle, setOaepBundle] = useState<{
     publicKeyPem: string;
@@ -62,6 +66,13 @@ export function RsaFlowVisualizer() {
     try {
       const p = BigInt(pInput.trim());
       const q = BigInt(qInput.trim());
+      if (p > 10n ** 24n || q > 10n ** 24n) {
+        return {
+          keys: null,
+          error:
+            "Keep interactive primes p and q ≤ 10^24 for deterministic Miller-Rabin verification.",
+        };
+      }
       const e = eInput.trim() ? BigInt(eInput.trim()) : undefined;
       const keys = createRsaKeyPairFromPrimes(p, q, e);
       return { keys, error: null };
@@ -341,6 +352,41 @@ export function RsaFlowVisualizer() {
             />
           </label>
 
+          <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("encrypt");
+                setValueInput("65");
+              }}
+              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-emerald-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              ASCII &apos;A&apos; (65)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("encrypt");
+                setValueInput("72");
+              }}
+              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-emerald-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              ASCII &apos;H&apos; (72)
+            </button>
+            {keys && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("encrypt");
+                  setValueInput(keys.n.toString());
+                }}
+                className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+              >
+                Test Wrap Trap (m = n)
+              </button>
+            )}
+          </div>
+
           {cryptoResult.error && (
             <div
               role="alert"
@@ -485,6 +531,141 @@ export function RsaFlowVisualizer() {
           </div>
         </div>
       </div>
+
+      {/* Digital Signature & Malleability Tamper Workbench */}
+      {keys && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {(() => {
+            const sampleM = 65n < keys.n ? 65n : 2n;
+            const rawSig = rsaDecrypt(sampleM, keys.d, keys.n);
+            const sentSig = signTampered ? (rawSig + 1n) % keys.n : rawSig;
+            const verifiedM = rsaEncrypt(sentSig, keys.e, keys.n);
+            const sigValid = verifiedM === sampleM;
+
+            const k = BigInt(tamperFactor);
+            const validMsg =
+              mode === "encrypt" &&
+              cryptoResult.output !== null &&
+              /^\d+$/.test(valueInput.trim()) &&
+              BigInt(valueInput.trim()) < keys.n
+                ? BigInt(valueInput.trim())
+                : sampleM;
+            const validCipher = rsaEncrypt(validMsg, keys.e, keys.n);
+            const kEncrypted = rsaEncrypt(k % keys.n, keys.e, keys.n);
+            const tamperedCipher = (validCipher * kEncrypted) % keys.n;
+            const tamperedPlain = rsaDecrypt(tamperedCipher, keys.d, keys.n);
+
+            return (
+              <>
+                {/* Digital Signatures */}
+                <div className="lab-panel rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <FileSignature
+                        className="h-5 w-5 text-cyan-600 dark:text-cyan-400"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                        RSA Digital Signature (Sign with d, Verify with e)
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSignTampered((t) => !t)}
+                      className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition active:scale-95 ${
+                        signTampered
+                          ? "border-rose-500/50 bg-rose-500/15 text-rose-800 dark:text-rose-200"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-amber-500/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      }`}
+                    >
+                      {signTampered ? "Restore Authentic Sig" : "Tamper Signature (+1)"}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Signatures reverse the key roles: Bob signs integer digest m with{" "}
+                    <span className="font-mono font-semibold">d</span>; anyone with public{" "}
+                    <span className="font-mono font-semibold">(n, e)</span> checks{" "}
+                    <span className="font-mono">s^e mod n ≡ m</span>.
+                  </p>
+                  <div
+                    className={`rounded-lg border p-3 font-mono text-xs space-y-1 ${
+                      sigValid
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+                        : "border-rose-500/40 bg-rose-500/10 text-rose-900 dark:text-rose-200"
+                    }`}
+                  >
+                    <div>
+                      Sign: s = {sampleM.toString()}^{keys.d.toString()} mod {keys.n.toString()} ={" "}
+                      <span className="font-bold">{rawSig.toString()}</span>
+                    </div>
+                    <div>
+                      Verify ({signTampered ? "Tampered s'" : "Authentic s"} ={" "}
+                      {sentSig.toString()}): s^e mod n ={" "}
+                      <span className="font-bold">{verifiedM.toString()}</span>
+                    </div>
+                    <div className="font-bold">
+                      Status:{" "}
+                      {sigValid
+                        ? "VALID — Authentic private key signature verified!"
+                        : `REJECTED — Expected ${sampleM.toString()}, got ${verifiedM.toString()}!`}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ciphertext Malleability Tamper */}
+                <div className="lab-panel rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert
+                        className="h-5 w-5 text-rose-600 dark:text-rose-400"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-sm font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                        Live Malleability Attack (Unpadded RSA)
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-1 font-mono text-[11px]">
+                      <span className="text-slate-500 dark:text-slate-400">Factor k:</span>
+                      {([2, 3, 5] as const).map((factor) => (
+                        <button
+                          key={factor}
+                          type="button"
+                          onClick={() => setTamperFactor(factor)}
+                          className={`rounded px-2 py-0.5 transition ${
+                            tamperFactor === factor
+                              ? "border border-rose-500/50 bg-rose-500/15 font-bold text-rose-800 dark:text-rose-200"
+                              : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                          }`}
+                        >
+                          ×{factor}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Without knowing <span className="font-mono">d</span> or{" "}
+                    <span className="font-mono">m</span>, Eve multiplies intercepted ciphertext c by{" "}
+                    <span className="font-mono">{tamperFactor}^e mod n</span>, silently altering Bob&apos;s decrypted message!
+                  </p>
+                  <div className="rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs space-y-1 dark:border-slate-800 dark:bg-slate-950">
+                    <div className="text-slate-600 dark:text-slate-400">
+                      Original m = {validMsg.toString()} → c = {validCipher.toString()}
+                    </div>
+                    <div className="text-rose-700 dark:text-rose-300">
+                      Eve injects c&apos; = (c × {tamperFactor}^e) mod {keys.n.toString()} ={" "}
+                      <span className="font-bold">{tamperedCipher.toString()}</span>
+                    </div>
+                    <div className="font-bold text-amber-700 dark:text-amber-300">
+                      Bob decrypts (c&apos;)^d mod n = {tamperedPlain.toString()} (= {tamperFactor} ×{" "}
+                      {validMsg.toString()} mod n!)
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
 
       {/* Real-world Web Crypto RSA-OAEP 2048-bit + Shor's Algorithm */}
       <div className="grid gap-6 lg:grid-cols-2">

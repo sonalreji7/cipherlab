@@ -63,9 +63,12 @@ export interface CaesarBruteForceCandidate {
 }
 
 /**
- * Normalizes any integer shift into [0, 25].
+ * Normalizes any finite integer shift into [0, 25].
  */
 export function normalizeShift(shift: number): number {
+  if (!Number.isFinite(shift)) {
+    return 0;
+  }
   const truncated = Math.trunc(shift);
   return ((truncated % 26) + 26) % 26;
 }

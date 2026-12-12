@@ -76,7 +76,7 @@ export function TabulaRectaGrid({
           </div>
           {steps.length > 40 && (
             <p className="mt-1.5 font-mono text-[11px] text-slate-500">
-              Showing first 40 characters of {steps.length} on tape. Full output appears below.
+              Showing first 40 characters of {steps.length} on tape. Full output appears in the output panel above.
             </p>
           )}
         </div>

@@ -60,24 +60,40 @@ export function ModularClock() {
     return modInverse(a, m);
   }, [invA, invM]);
 
-  const expData = useMemo(() => {
+  const expState = useMemo(() => {
     if (
       !/^\d+$/.test(expBase.trim()) ||
       !/^\d+$/.test(expPower.trim()) ||
       !/^\d+$/.test(expMod.trim())
     ) {
-      return null;
+      return {
+        data: null,
+        error: "Enter valid non-negative integers for base, exponent, and modulus.",
+      };
     }
     try {
       const b = BigInt(expBase.trim());
       const e = BigInt(expPower.trim());
       const m = BigInt(expMod.trim());
-      if (m <= 0n || e > 10n ** 12n) return null;
-      return modPowWithSteps(b, e, m);
+      if (m <= 0n) {
+        return { data: null, error: "Modulus must be greater than 0." };
+      }
+      if (e > 10n ** 12n) {
+        return {
+          data: null,
+          error:
+            "Exponent is capped at 10^12 (1,000,000,000,000) for interactive bit-by-bit trace.",
+        };
+      }
+      return { data: modPowWithSteps(b, e, m), error: null };
     } catch {
-      return null;
+      return {
+        data: null,
+        error: "Unable to evaluate modular exponentiation for these inputs.",
+      };
     }
   }, [expBase, expPower, expMod]);
+  const expData = expState.data;
 
   const effectiveInvStep = inverseData
     ? Math.min(invStep ?? inverseData.steps.length, inverseData.steps.length)
@@ -487,6 +503,29 @@ export function ModularClock() {
             </label>
           </div>
 
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: "RSA Enc (65¹⁷ mod 3233)", b: "65", e: "17", m: "3233" },
+                { label: "RSA Dec (2790²⁷⁵³ mod 3233)", b: "2790", e: "2753", m: "3233" },
+                { label: "DH Demo (5²³ mod 97)", b: "5", e: "23", m: "97" },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setExpBase(preset.b);
+                    setExpPower(preset.e);
+                    setExpMod(preset.m);
+                    setExpStep(0);
+                    setExpPlaying(false);
+                  }}
+                  className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700 transition hover:border-amber-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
           {expData ? (
             <>
               <PlaybackControls
@@ -555,8 +594,8 @@ export function ModularClock() {
               </div>
             </>
           ) : (
-            <p className="text-xs text-rose-700 dark:text-rose-300">
-              Enter valid non-negative integers (modulus &gt; 0).
+            <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
+              {expState.error}
             </p>
           )}
         </div>
