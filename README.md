@@ -21,7 +21,7 @@ An MCA-level interactive cryptography laboratory connecting number theory, algor
   - 5 progressive missions: **Caesar's Gate**, **Vigenère Vault**, **Prime Forge**, **The Two Keys**, and **Eve's Heist**.
   - 3-star scoring, point-costing hints, ranks (`Recruit` → `Codebreaker` → `Cryptanalyst` → `Cipher Master`), 8 unlockable badges, and a **3-Minute Exhibition Mode** with local `localStorage` leaderboard and reset button.
   - Bidirectional links between every mission and its corresponding Lab station.
-- **Codebreaking Room Design & PWA**: Dark obsidian aesthetic, responsive layout, keyboard accessibility, `prefers-reduced-motion` support, and offline service worker caching (`/sw.js` + `/manifest.webmanifest`).
+- **Codebreaking Room Design & PWA**: Dual-theme palette (Obsidian Dark & Clean Blueprint Light switch in the header), responsive layout, smooth Framer Motion transitions with `prefers-reduced-motion` support, keyboard accessibility, and offline service worker caching (`/sw.js` + `/manifest.webmanifest`).
 
 ---
 
@@ -116,8 +116,8 @@ flowchart TB
 
 1. **TypeScript `target: ES2022`**: Upgraded `tsconfig.json` from `ES2017` to `ES2022` so native `BigInt` literals (`2n`, `65537n`) compile cleanly in strict mode.
 2. **Turbopack-Compatible Web Worker**: Implemented factoring in `lib/workers/factor.worker.ts` using standard `new Worker(new URL("../lib/workers/factor.worker.ts", import.meta.url))` so it shares `lib/crypto/rsa.ts` directly without duplicating code.
-3. **Next.js 16 `cacheComponents` Compatibility**: Wrapped client workspace hooks (`useSearchParams`) in `<Suspense>` boundaries and isolated `localStorage`, `Date.now()`, and `crypto.subtle` calls inside `useEffect` or user actions.
-4. **Vector PWA Icon & Service Worker**: Used a crisp vector SVG icon (`/icons/icon.svg`) and a lightweight network-first navigation / cache-first asset service worker (`/sw.js`) so the app installs and works offline with zero external assets.
+3. **Next.js 16 `cacheComponents` & Clean CI Typecheck**: Wrapped client workspace hooks (`useSearchParams`) in `<Suspense>` boundaries, typed `RootLayout` with explicit `ReactNode` props, and configured `npm run typecheck` as `next typegen && tsc --noEmit` so fresh CI clones pass without prebuilt `.next` caches.
+4. **Vector PWA Icon & Vercel-Tuned Headers**: Used a crisp vector SVG icon (`/icons/icon.svg`), lightweight network-first navigation / cache-first asset service worker (`/sw.js`), `images: { unoptimized: true }`, and security/service-worker `Cache-Control` headers in `next.config.ts` for zero-config Vercel deployments.
 
 ---
 
