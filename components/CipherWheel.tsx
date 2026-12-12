@@ -2,6 +2,7 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import { ALPHABET, normalizeShift } from "@/lib/crypto/caesar";
+import { useTheme } from "@/lib/theme";
 import { Minus, Plus, RotateCw } from "lucide-react";
 
 interface CipherWheelProps {
@@ -21,6 +22,9 @@ export function CipherWheel({
   activeCipherIndex = null,
   mode = "encrypt",
 }: CipherWheelProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [outerRotationDeg, setOuterRotationDeg] = useState(0);
   const [dragTarget, setDragTarget] = useState<"inner" | "outer" | null>(null);
@@ -98,7 +102,7 @@ export function CipherWheel({
         aria-valuenow={normalizedShift}
         aria-valuetext={`Shift ${normalizedShift}, A maps to ${ALPHABET[normalizedShift]}`}
         onKeyDown={handleKeyDown}
-        className="relative w-full max-w-[360px] rounded-2xl border border-slate-800/80 bg-slate-950/70 p-3 focus:outline-none"
+        className="relative w-full max-w-[360px] rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm focus:outline-none dark:border-slate-800/80 dark:bg-slate-950/75 transition-colors"
       >
         <svg
           ref={svgRef}
@@ -113,30 +117,34 @@ export function CipherWheel({
             cx="180"
             cy="180"
             r="164"
-            fill="rgba(15, 23, 42, 0.7)"
-            stroke="rgba(16, 185, 129, 0.25)"
+            fill={isDark ? "rgba(15, 23, 42, 0.78)" : "rgba(241, 245, 249, 0.95)"}
+            stroke={isDark ? "rgba(16, 185, 129, 0.28)" : "rgba(5, 150, 105, 0.35)"}
             strokeWidth="1.5"
           />
           <circle
             cx="180"
             cy="180"
             r="122"
-            fill="rgba(10, 16, 28, 0.92)"
-            stroke="rgba(6, 182, 212, 0.35)"
+            fill={isDark ? "rgba(10, 16, 28, 0.94)" : "rgba(255, 255, 255, 0.98)"}
+            stroke={isDark ? "rgba(6, 182, 212, 0.38)" : "rgba(14, 116, 144, 0.35)"}
             strokeWidth="1.5"
           />
           <circle
             cx="180"
             cy="180"
             r="74"
-            fill="#070b12"
-            stroke="rgba(245, 158, 11, 0.35)"
+            fill={isDark ? "#070b12" : "#f8fafc"}
+            stroke={isDark ? "rgba(245, 158, 11, 0.38)" : "rgba(180, 83, 9, 0.35)"}
             strokeWidth="1.5"
           />
 
           {/* Outer Draggable Ring (Plaintext / Reference) */}
           <g
-            transform={`rotate(${outerRotationDeg} 180 180)`}
+            style={{
+              transform: `rotate(${outerRotationDeg}deg)`,
+              transformOrigin: "180px 180px",
+              transition: dragTarget === "outer" ? "none" : "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
             onPointerDown={(e) => handlePointerDown("outer", e)}
             className="cursor-grab active:cursor-grabbing"
           >
@@ -160,8 +168,8 @@ export function CipherWheel({
                       cx={x}
                       cy={y}
                       r="13"
-                      fill="rgba(16, 185, 129, 0.25)"
-                      stroke="#10b981"
+                      fill={isDark ? "rgba(16, 185, 129, 0.25)" : "rgba(16, 185, 129, 0.2)"}
+                      stroke={isDark ? "#10b981" : "#059669"}
                       strokeWidth="1.5"
                     />
                   )}
@@ -172,7 +180,9 @@ export function CipherWheel({
                     dominantBaseline="central"
                     transform={`rotate(${-outerRotationDeg} ${x} ${y})`}
                     className={`font-mono text-[13px] font-bold ${
-                      isHighlighted ? "fill-emerald-300" : "fill-slate-200"
+                      isHighlighted
+                        ? "fill-emerald-700 dark:fill-emerald-300"
+                        : "fill-slate-800 dark:fill-slate-200"
                     }`}
                   >
                     {letter}
@@ -184,7 +194,11 @@ export function CipherWheel({
 
           {/* Inner Draggable Ring (Ciphertext) */}
           <g
-            transform={`rotate(${innerRotationDeg} 180 180)`}
+            style={{
+              transform: `rotate(${innerRotationDeg}deg)`,
+              transformOrigin: "180px 180px",
+              transition: dragTarget === "inner" ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
             onPointerDown={(e) => handlePointerDown("inner", e)}
             className="cursor-grab active:cursor-grabbing"
           >
@@ -208,8 +222,8 @@ export function CipherWheel({
                       cx={x}
                       cy={y}
                       r="12"
-                      fill="rgba(6, 182, 212, 0.28)"
-                      stroke="#06b6d4"
+                      fill={isDark ? "rgba(6, 182, 212, 0.28)" : "rgba(8, 145, 178, 0.18)"}
+                      stroke={isDark ? "#06b6d4" : "#0e7490"}
                       strokeWidth="1.5"
                     />
                   )}
@@ -220,7 +234,9 @@ export function CipherWheel({
                     dominantBaseline="central"
                     transform={`rotate(${-innerRotationDeg} ${x} ${y})`}
                     className={`font-mono text-[12px] font-bold ${
-                      isHighlighted ? "fill-cyan-200" : "fill-cyan-400/90"
+                      isHighlighted
+                        ? "fill-cyan-800 dark:fill-cyan-200"
+                        : "fill-cyan-700 dark:fill-cyan-400/90"
                     }`}
                   >
                     {letter}
@@ -235,7 +251,7 @@ export function CipherWheel({
             x="180"
             y="164"
             textAnchor="middle"
-            className="fill-slate-400 font-mono text-[10px] tracking-widest uppercase"
+            className="fill-slate-500 dark:fill-slate-400 font-mono text-[10px] tracking-widest uppercase"
           >
             SHIFT (K)
           </text>
@@ -243,7 +259,7 @@ export function CipherWheel({
             x="180"
             y="190"
             textAnchor="middle"
-            className="fill-amber-400 font-mono text-[28px] font-bold"
+            className="fill-amber-600 dark:fill-amber-400 font-mono text-[28px] font-bold"
           >
             +{normalizedShift}
           </text>
@@ -251,14 +267,14 @@ export function CipherWheel({
             x="180"
             y="214"
             textAnchor="middle"
-            className="fill-emerald-300 font-mono text-[11px]"
+            className="fill-emerald-700 dark:fill-emerald-300 font-mono text-[11px] font-semibold"
           >
             {mode === "encrypt"
               ? `A → ${ALPHABET[normalizedShift]}`
               : `${ALPHABET[normalizedShift]} → A`}
           </text>
         </svg>
-        <p className="mt-1 text-center font-mono text-[11px] text-slate-400">
+        <p className="mt-1 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">
           Drag either ring or use Left/Right arrow keys
         </p>
       </div>
@@ -269,7 +285,7 @@ export function CipherWheel({
           type="button"
           onClick={() => onShiftChange(normalizeShift(normalizedShift - 1))}
           aria-label="Decrease Caesar shift"
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-slate-500"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 transition hover:border-slate-400 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500"
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
           Shift -1
@@ -281,13 +297,13 @@ export function CipherWheel({
           value={normalizedShift}
           aria-label="Caesar shift slider"
           onChange={(e) => onShiftChange(Number(e.target.value))}
-          className="w-36 accent-amber-400"
+          className="w-36 accent-amber-500 dark:accent-amber-400"
         />
         <button
           type="button"
           onClick={() => onShiftChange(normalizeShift(normalizedShift + 1))}
           aria-label="Increase Caesar shift"
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-slate-500"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 transition hover:border-slate-400 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Shift +1
@@ -296,7 +312,7 @@ export function CipherWheel({
           type="button"
           onClick={() => setOuterRotationDeg(0)}
           aria-label="Align outer ring to top"
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-slate-400 hover:text-slate-200"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 transition hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-slate-200"
         >
           <RotateCw className="h-3 w-3" aria-hidden="true" />
           Align

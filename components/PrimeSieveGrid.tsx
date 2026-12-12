@@ -101,14 +101,14 @@ export function PrimeSieveGrid({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
               Sieve of Eratosthenes
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Starting from p = 2, cross out multiples starting at p². Everything remaining up to {limit} is prime.
             </p>
           </div>
-          <label className="flex items-center gap-2 font-mono text-xs text-slate-300">
+          <label className="flex items-center gap-2 font-mono text-xs text-slate-700 dark:text-slate-300">
             <span>Limit: {limit}</span>
             <input
               type="range"
@@ -121,7 +121,7 @@ export function PrimeSieveGrid({
                 setStepIndex(0);
                 setIsPlaying(false);
               }}
-              className="w-28 accent-emerald-400"
+              className="w-28 accent-emerald-600 dark:accent-emerald-400"
             />
           </label>
         </div>
@@ -148,7 +148,7 @@ export function PrimeSieveGrid({
         />
 
         <div
-          className="grid grid-cols-10 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/90 p-3"
+          className="grid grid-cols-10 gap-1.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950/90 transition-colors"
           aria-label="Sieve of Eratosthenes number grid"
         >
           {numbers.map((num) => {
@@ -167,14 +167,14 @@ export function PrimeSieveGrid({
                       ? `${num} is prime`
                       : `${num}`
                 }
-                className={`flex h-8 items-center justify-center rounded font-mono text-xs font-semibold transition-all ${
+                className={`flex h-8 items-center justify-center rounded font-mono text-xs font-semibold transition-all duration-200 ${
                   isTarget
-                    ? "scale-105 border border-rose-400 bg-rose-500/30 text-rose-100"
+                    ? "scale-105 border border-rose-500 bg-rose-500/20 text-rose-800 dark:border-rose-400 dark:bg-rose-500/30 dark:text-rose-100"
                     : crossedBy
-                      ? "border border-slate-800/70 bg-slate-900/50 text-slate-600 line-through"
+                      ? "border border-slate-200/70 bg-slate-100 text-slate-400 line-through dark:border-slate-800/70 dark:bg-slate-900/50 dark:text-slate-600"
                       : isPrimeHighlight
-                        ? "border border-amber-400/60 bg-amber-500/20 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
-                        : "border border-slate-800 bg-slate-900 text-slate-200"
+                        ? "border border-amber-500/60 bg-amber-500/15 text-amber-800 shadow-[0_0_10px_rgba(245,158,11,0.18)] dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-300"
+                        : "border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                 }`}
               >
                 {num}
@@ -183,15 +183,15 @@ export function PrimeSieveGrid({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-xs">
-          <span className="text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs dark:border-slate-800 dark:bg-slate-950/70">
+          <span className="text-slate-700 dark:text-slate-300">
             {isComplete
               ? `Found ${sieve.primes.length} primes ≤ ${limit}`
               : activePrime
                 ? `Active prime p = ${activePrime}${activeTarget && activeTarget !== activePrime ? ` · Crossing ${activeTarget}` : ""}`
                 : "Press Play or Step to start sieving"}
           </span>
-          <span className="text-emerald-400">
+          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
             Primes: {sieve.primes.slice(0, 12).join(", ")}
             {sieve.primes.length > 12 ? "…" : ""}
           </span>
@@ -201,16 +201,19 @@ export function PrimeSieveGrid({
       {/* Miller-Rabin Primality Tester */}
       <div className="lab-panel rounded-xl p-4 space-y-4">
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
             Miller-Rabin Primality Tester
           </h3>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Tests n − 1 = d · 2ˢ against deterministic bases. Catches Carmichael numbers like 561 and 1729 that fool Fermat&apos;s test.
           </p>
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="mr-candidate" className="block font-mono text-xs text-slate-300">
+          <label
+            htmlFor="mr-candidate"
+            className="block font-mono text-xs text-slate-700 dark:text-slate-300"
+          >
             Candidate Integer (n)
           </label>
           <div className="flex gap-2">
@@ -220,7 +223,7 @@ export function PrimeSieveGrid({
               inputMode="numeric"
               value={candidateInput}
               onChange={(e) => setCandidateInput(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               placeholder="e.g. 561 or 104729"
             />
           </div>
@@ -230,7 +233,7 @@ export function PrimeSieveGrid({
                 key={preset}
                 type="button"
                 onClick={() => setCandidateInput(preset)}
-                className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300"
+                className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700 transition hover:border-cyan-500/50 hover:text-cyan-700 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-cyan-300"
               >
                 {preset}
               </button>
@@ -239,7 +242,7 @@ export function PrimeSieveGrid({
         </div>
 
         {mrEvaluation.error && (
-          <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+          <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
             {mrEvaluation.error}
           </p>
         )}
@@ -249,8 +252,8 @@ export function PrimeSieveGrid({
             <div
               className={`flex items-center justify-between rounded-lg border p-3 ${
                 mrEvaluation.result.isPrime
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                  : "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -280,23 +283,25 @@ export function PrimeSieveGrid({
               {mrEvaluation.result.rounds.map((round) => (
                 <div
                   key={round.base.toString()}
-                  className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 font-mono text-[11px]"
+                  className="rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-[11px] dark:border-slate-800 dark:bg-slate-950/80"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-amber-300">
+                    <span className="font-semibold text-amber-700 dark:text-amber-300">
                       Base a = {round.base.toString()} (d={round.d.toString()}, s={round.s})
                     </span>
                     <span
                       className={
-                        round.passed ? "text-emerald-400" : "text-rose-400 font-bold"
+                        round.passed
+                          ? "font-semibold text-emerald-700 dark:text-emerald-400"
+                          : "font-bold text-rose-700 dark:text-rose-400"
                       }
                     >
                       {round.passed ? "PASS" : "WITNESS"}
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-400">{round.reason}</p>
+                  <p className="mt-1 text-slate-600 dark:text-slate-400">{round.reason}</p>
                   {round.sequence.length > 0 && (
-                    <p className="mt-1 truncate text-cyan-300/90">
+                    <p className="mt-1 truncate text-cyan-700 dark:text-cyan-300/90">
                       Seq: [{round.sequence.map((v) => v.toString()).join(" → ")}]
                     </p>
                   )}

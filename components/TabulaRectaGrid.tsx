@@ -29,11 +29,11 @@ export function TabulaRectaGrid({
   return (
     <div className="space-y-4">
       {/* Aligned Text / Repeating Key / Output Tape */}
-      <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
-        <div className="mb-2 flex items-center justify-between text-[11px] font-mono text-slate-400">
+      <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-950/80 transition-colors">
+        <div className="mb-2 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
           <span>ALIGNED KEY STREAM (KEY ADVANCES ONLY ON A–Z)</span>
           {activeStep?.isLetter && (
-            <span className="text-amber-300">
+            <span className="font-semibold text-amber-700 dark:text-amber-300">
               {mode === "encrypt"
                 ? `${activeStep.inputChar.toUpperCase()} + ${activeStep.keyChar} → ${activeStep.outputChar.toUpperCase()}`
                 : `${activeStep.inputChar.toUpperCase()} − ${activeStep.keyChar} → ${activeStep.outputChar.toUpperCase()}`}
@@ -49,21 +49,23 @@ export function TabulaRectaGrid({
               return (
                 <div
                   key={`${s.index}-${s.inputChar}`}
-                  className={`flex flex-col items-center rounded px-1 py-1 ${
+                  className={`flex flex-col items-center rounded px-1 py-1 transition-colors ${
                     isCurrent
-                      ? "border border-amber-400/60 bg-amber-500/15"
-                      : "border border-slate-800/60 bg-slate-900/60"
+                      ? "border border-amber-500/70 bg-amber-500/15"
+                      : "border border-slate-200 bg-white dark:border-slate-800/70 dark:bg-slate-900/60"
                   }`}
                 >
-                  <span className="text-slate-200">
+                  <span className="text-slate-800 dark:text-slate-200">
                     {s.inputChar === " " ? "␣" : s.inputChar}
                   </span>
-                  <span className="text-[11px] text-amber-400">
+                  <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
                     {s.keyChar ?? "·"}
                   </span>
                   <span
                     className={`font-bold ${
-                      isRevealed ? "text-emerald-400" : "text-slate-600"
+                      isRevealed
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-slate-400 dark:text-slate-600"
                     }`}
                   >
                     {isRevealed ? (s.outputChar === " " ? "␣" : s.outputChar) : "?"}
@@ -81,7 +83,7 @@ export function TabulaRectaGrid({
       </div>
 
       {/* 26x26 Tabula Recta Matrix */}
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-950/90 transition-colors">
         <div
           role="grid"
           aria-label="Vigenère Tabula Recta 26 by 26 lookup table"
@@ -89,7 +91,7 @@ export function TabulaRectaGrid({
         >
           {/* Column Header: Key */}
           <div className="grid grid-cols-[1.5rem_repeat(26,minmax(1.15rem,1fr))] gap-[1px] mb-1">
-            <div className="flex items-center justify-center font-mono text-[10px] text-slate-500">
+            <div className="flex items-center justify-center font-mono text-[10px] text-slate-400 dark:text-slate-500">
               P\K
             </div>
             {LETTERS.map((colChar, colIdx) => {
@@ -97,10 +99,10 @@ export function TabulaRectaGrid({
               return (
                 <div
                   key={`col-${colChar}`}
-                  className={`flex h-5 items-center justify-center rounded font-mono text-[10px] font-bold ${
+                  className={`flex h-5 items-center justify-center rounded font-mono text-[10px] font-bold transition-colors ${
                     isColActive
-                      ? "bg-amber-500 text-slate-950"
-                      : "text-amber-400/80"
+                      ? "bg-amber-500 text-white dark:text-slate-950"
+                      : "text-amber-700 dark:text-amber-400/80"
                   }`}
                 >
                   {colChar}
@@ -118,10 +120,10 @@ export function TabulaRectaGrid({
                 className="grid grid-cols-[1.5rem_repeat(26,minmax(1.15rem,1fr))] gap-[1px]"
               >
                 <div
-                  className={`flex h-5 items-center justify-center rounded font-mono text-[10px] font-bold ${
+                  className={`flex h-5 items-center justify-center rounded font-mono text-[10px] font-bold transition-colors ${
                     isRowActive
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-emerald-400/80"
+                      ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                      : "text-emerald-700 dark:text-emerald-400/80"
                   }`}
                 >
                   {rowChar}
@@ -141,14 +143,14 @@ export function TabulaRectaGrid({
                   return (
                     <div
                       key={`${rowIdx}-${colIdx}`}
-                      className={`flex h-5 items-center justify-center font-mono text-[10px] transition-colors ${
+                      className={`flex h-5 items-center justify-center font-mono text-[10px] transition-colors duration-150 ${
                         isIntersection
-                          ? "rounded bg-cyan-400 font-extrabold text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.8)]"
+                          ? "rounded bg-cyan-600 font-extrabold text-white shadow-[0_0_12px_rgba(6,182,212,0.55)] dark:bg-cyan-400 dark:text-slate-950"
                           : isInPath
-                            ? "bg-slate-800/90 text-slate-100"
+                            ? "bg-slate-200/80 text-slate-900 dark:bg-slate-800/90 dark:text-slate-100"
                             : isRowActive || activeCol === colIdx
-                              ? "bg-slate-900/90 text-slate-300"
-                              : "text-slate-500"
+                              ? "bg-slate-100 text-slate-700 dark:bg-slate-900/90 dark:text-slate-300"
+                              : "text-slate-500 dark:text-slate-500"
                       }`}
                     >
                       {cellChar}

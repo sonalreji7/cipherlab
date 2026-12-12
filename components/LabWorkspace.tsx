@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   caesarBruteForce,
   caesarDecrypt,
@@ -18,6 +19,7 @@ import {
   vigenereEncrypt,
   vigenereTrace,
 } from "@/lib/crypto/vigenere";
+import { LAB_STATIONS, type StationId } from "@/lib/lab/stations";
 import { CipherWheel } from "./CipherWheel";
 import { TabulaRectaGrid } from "./TabulaRectaGrid";
 import { PrimeSieveGrid } from "./PrimeSieveGrid";
@@ -28,8 +30,6 @@ import { FactorRaceWorkerPanel } from "./FactorRaceWorkerPanel";
 import { CipherComparisonPanel } from "./CipherComparisonPanel";
 import { PlaybackControls, type PlaybackSpeed } from "./PlaybackControls";
 import { ArrowRight, FlaskConical, Trophy } from "lucide-react";
-
-import { LAB_STATIONS, type StationId } from "@/lib/lab/stations";
 
 function CaesarStation() {
   const [text, setText] = useState("HELLO, CipherLab!");
@@ -101,17 +101,17 @@ function CaesarStation() {
 
       <div className="lab-panel rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
             Interactive Caesar Workbench
           </h3>
-          <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-xs">
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950">
             <button
               type="button"
               onClick={() => setMode("encrypt")}
               className={`rounded-md px-3 py-1 transition ${
                 mode === "encrypt"
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-emerald-500/20 font-semibold text-emerald-800 dark:text-emerald-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               Encrypt
@@ -121,8 +121,8 @@ function CaesarStation() {
               onClick={() => setMode("decrypt")}
               className={`rounded-md px-3 py-1 transition ${
                 mode === "decrypt"
-                  ? "bg-cyan-500/20 text-cyan-300"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-cyan-500/20 font-semibold text-cyan-800 dark:text-cyan-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               Decrypt
@@ -131,14 +131,14 @@ function CaesarStation() {
         </div>
 
         <label className="block space-y-1.5 font-mono text-xs">
-          <span className="text-slate-300">
+          <span className="text-slate-700 dark:text-slate-300">
             {mode === "encrypt" ? "Plaintext Input" : "Ciphertext Input"} (shifts A–Z only, preserves case &amp; punctuation)
           </span>
           <textarea
             rows={3}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
         </label>
 
@@ -163,21 +163,25 @@ function CaesarStation() {
           totalSteps={steps.length}
         />
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 space-y-2 font-mono">
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 font-mono dark:border-slate-800 dark:bg-slate-950/90">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
             <span>{mode === "encrypt" ? "CIPHERTEXT OUTPUT" : "PLAINTEXT OUTPUT"}</span>
             {currentStep && (
-              <span className="text-amber-300">
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
                 {currentStep.isLetter
                   ? `${currentStep.inputChar} (${currentStep.alphaIndex}) → ${currentStep.outputChar} (${currentStep.shiftedIndex})`
                   : `Non-letter '${currentStep.inputChar}' preserved`}
               </span>
             )}
           </div>
-          <p className="min-h-[2.5rem] break-words text-base font-bold text-emerald-300">
-            {partialOutput || <span className="text-slate-600">Press Play or Step...</span>}
+          <p className="min-h-[2.5rem] break-words text-base font-bold text-emerald-700 dark:text-emerald-300">
+            {partialOutput || (
+              <span className="text-slate-400 dark:text-slate-600">
+                Press Play or Step...
+              </span>
+            )}
           </p>
-          <div className="pt-1 flex justify-between items-center text-[11px] text-slate-500 border-t border-slate-800/80">
+          <div className="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[11px] text-slate-500 dark:border-slate-800/80">
             <span>Full result: {fullOutput}</span>
             <button
               type="button"
@@ -185,7 +189,7 @@ function CaesarStation() {
                 setText(fullOutput);
                 setMode(mode === "encrypt" ? "decrypt" : "encrypt");
               }}
-              className="text-cyan-400 hover:underline"
+              className="font-semibold text-cyan-700 hover:underline dark:text-cyan-400"
             >
               Swap to {mode === "encrypt" ? "Decrypt" : "Encrypt"}
             </button>
@@ -250,17 +254,17 @@ function VigenereStation() {
     <div className="space-y-6">
       <div className="lab-panel rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
             Vigenère Polyalphabetic Cipher
           </h3>
-          <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-xs">
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950">
             <button
               type="button"
               onClick={() => setMode("encrypt")}
               className={`rounded-md px-3 py-1 transition ${
                 mode === "encrypt"
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-emerald-500/20 font-semibold text-emerald-800 dark:text-emerald-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               Encrypt
@@ -270,8 +274,8 @@ function VigenereStation() {
               onClick={() => setMode("decrypt")}
               className={`rounded-md px-3 py-1 transition ${
                 mode === "decrypt"
-                  ? "bg-cyan-500/20 text-cyan-300"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-cyan-500/20 font-semibold text-cyan-800 dark:text-cyan-300"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               Decrypt
@@ -281,29 +285,29 @@ function VigenereStation() {
 
         <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
           <label className="space-y-1 font-mono text-xs">
-            <span className="text-slate-300">
+            <span className="text-slate-700 dark:text-slate-300">
               {mode === "encrypt" ? "Plaintext" : "Ciphertext"}
             </span>
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </label>
           <label className="space-y-1 font-mono text-xs">
-            <span className="text-slate-300">Keyword (A–Z)</span>
+            <span className="text-slate-700 dark:text-slate-300">Keyword (A–Z)</span>
             <input
               type="text"
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-amber-300 uppercase"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-amber-700 uppercase dark:border-slate-700 dark:bg-slate-950 dark:text-amber-300"
             />
           </label>
         </div>
 
         {computed.error ? (
-          <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+          <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
             {computed.error}
           </p>
         ) : (
@@ -331,8 +335,8 @@ function VigenereStation() {
               totalSteps={computed.steps.length}
             />
 
-            <div className="rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2.5 font-mono text-sm flex flex-wrap items-center justify-between gap-2">
-              <span className="text-emerald-300 font-bold break-all">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm dark:border-slate-800 dark:bg-slate-950">
+              <span className="font-bold text-emerald-700 break-all dark:text-emerald-300">
                 Output: {partialOutput || "—"}
               </span>
               <button
@@ -343,7 +347,7 @@ function VigenereStation() {
                   setStepIndex(null);
                   setIsPlaying(false);
                 }}
-                className="text-xs text-cyan-400 hover:underline"
+                className="text-xs font-semibold text-cyan-700 hover:underline dark:text-cyan-400"
               >
                 Swap to {mode === "encrypt" ? "Decrypt" : "Encrypt"}
               </button>
@@ -372,7 +376,6 @@ function AttacksStation() {
     )
   );
 
-  // Caesar sweep animation
   const [sweepShift, setSweepShift] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
@@ -417,7 +420,7 @@ function AttacksStation() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Live Frequency Analysis + Caesar Brute Force Sweep */}
         <div className="lab-panel rounded-xl p-4 space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
             Live Frequency Analysis &amp; Chi-Squared Sweep
           </h3>
           <textarea
@@ -425,7 +428,7 @@ function AttacksStation() {
             value={attackText}
             onChange={(e) => setAttackText(e.target.value)}
             aria-label="Ciphertext for live frequency attack"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
 
           <PlaybackControls
@@ -451,22 +454,24 @@ function AttacksStation() {
 
           <FrequencyBarChart text={sweepPreview} height={220} />
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs space-y-1.5">
-            <div className="flex justify-between text-amber-300">
+          <div className="rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex justify-between font-semibold text-amber-700 dark:text-amber-300">
               <span>Testing Shift k = {sweepShift}</span>
               <span>Top Chi² Shift: k = {caesarRanked[0]?.shift ?? 0}</span>
             </div>
-            <p className="text-slate-300 break-words">{sweepPreview.slice(0, 140)}</p>
+            <p className="text-slate-700 break-words dark:text-slate-300">
+              {sweepPreview.slice(0, 140)}
+            </p>
           </div>
         </div>
 
         {/* Vigenère Kasiski + IoC Cracker */}
         <div className="lab-panel rounded-xl p-4 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
               Vigenère Kasiski &amp; Index of Coincidence Cracker
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               English prose has IoC ≈ 0.0667; polyalphabetic ciphertext flattens toward 0.0385.
             </p>
           </div>
@@ -476,19 +481,19 @@ function AttacksStation() {
             value={vigenereCipher}
             onChange={(e) => setVigenereCipher(e.target.value)}
             aria-label="Vigenère ciphertext for Kasiski and IoC analysis"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
 
           <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-            <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5">
-              <div className="text-slate-400">Overall IoC</div>
-              <div className="mt-0.5 text-sm font-bold text-cyan-300">
+            <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <div className="text-slate-500 dark:text-slate-400">Overall IoC</div>
+              <div className="mt-0.5 text-sm font-bold text-cyan-700 dark:text-cyan-300">
                 {iocValue.toFixed(4)}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5">
-              <div className="text-slate-400">Top Kasiski Lengths</div>
-              <div className="mt-0.5 text-sm font-bold text-amber-300">
+            <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-950">
+              <div className="text-slate-500 dark:text-slate-400">Top Kasiski Lengths</div>
+              <div className="mt-0.5 text-sm font-bold text-amber-700 dark:text-amber-300">
                 {kasiski.candidates
                   .slice(0, 4)
                   .map((c) => c.length)
@@ -498,34 +503,34 @@ function AttacksStation() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span className="text-slate-400">Test Key Length L:</span>
+            <span className="text-slate-600 dark:text-slate-400">Test Key Length L:</span>
             {[2, 3, 4, 5, 6, 7, 8].map((len) => (
               <button
                 key={len}
                 type="button"
                 onClick={() => setCandidateLen(len)}
-                className={`rounded px-2 py-1 ${
+                className={`rounded px-2 py-1 transition ${
                   candidateLen === len
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                    : "border border-slate-800 bg-slate-900 text-slate-400"
+                    ? "border border-emerald-500/40 bg-emerald-500/15 font-semibold text-emerald-800 dark:text-emerald-300"
+                    : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
                 }`}
               >
                 {len}
               </button>
             ))}
             {iocLengths[0] && (
-              <span className="ml-auto text-cyan-300">
+              <span className="ml-auto font-semibold text-cyan-700 dark:text-cyan-300">
                 Best IoC L={iocLengths[0].length} ({iocLengths[0].averageIoC.toFixed(4)})
               </span>
             )}
           </div>
 
           {vigenereCracked && (
-            <div className="rounded-lg border border-emerald-500/30 bg-slate-950 p-3 font-mono text-xs space-y-1">
-              <div className="text-emerald-300 font-bold">
+            <div className="rounded-lg border border-emerald-500/35 bg-white p-3 font-mono text-xs space-y-1 dark:bg-slate-950">
+              <div className="font-bold text-emerald-700 dark:text-emerald-300">
                 Recovered Key (L={candidateLen}): {vigenereCracked.key}
               </div>
-              <p className="text-slate-300 break-words">
+              <p className="text-slate-700 break-words dark:text-slate-300">
                 {vigenereCracked.plaintext.slice(0, 180)}
                 {vigenereCracked.plaintext.length > 180 ? "…" : ""}
               </p>
@@ -563,14 +568,14 @@ export function LabWorkspace() {
       {/* Lab Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:text-emerald-300">
             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
             <span>FREE EXPLORATION LAB · NO SCORES OR TIMERS</span>
           </div>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             Interactive Cryptography Workbench
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Explore all 7 stations at your own pace with play, pause, step, and speed controls.
           </p>
         </div>
@@ -578,9 +583,9 @@ export function LabWorkspace() {
         {currentMeta.missionId && (
           <Link
             href={`/game?mission=${currentMeta.missionId}`}
-            className="inline-flex items-center gap-2 self-start rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+            className="inline-flex items-center gap-2 self-start rounded-xl border border-amber-600/35 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-500/25 active:scale-[0.98] dark:border-amber-500/40 dark:text-amber-200"
           >
-            <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             <span>Test Skills in Game Mission</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -602,19 +607,19 @@ export function LabWorkspace() {
               type="button"
               aria-selected={active}
               onClick={() => handleSelectStation(station.id)}
-              className={`rounded-xl border p-3 text-left transition ${
+              className={`relative rounded-xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
                 active
-                  ? "border-emerald-400/60 bg-emerald-500/15 shadow-[0_0_20px_rgba(16,185,129,0.16)]"
-                  : "border-slate-800 bg-slate-950/70 hover:border-slate-700 hover:bg-slate-900/70"
+                  ? "border-emerald-500/60 bg-emerald-500/10 shadow-[0_0_20px_rgba(16,185,129,0.14)]"
+                  : "border-slate-200 bg-white/80 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-950/70 dark:hover:border-slate-700 dark:hover:bg-slate-900/70"
               }`}
             >
-              <div className="font-mono text-[10px] uppercase text-emerald-400">
+              <div className="font-mono text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
                 Station 0{station.number}
               </div>
-              <div className="mt-0.5 text-xs font-bold text-slate-100">
+              <div className="mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
                 {station.title}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">
+              <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">
                 {station.subtitle}
               </div>
             </button>
@@ -622,18 +627,28 @@ export function LabWorkspace() {
         })}
       </div>
 
-      {/* Active Station Content */}
+      {/* Active Station Content with smooth transition */}
       <section
         aria-label={`Station ${currentMeta.number}: ${currentMeta.title}`}
-        className="lab-card rounded-2xl p-4 sm:p-6"
+        className="lab-card rounded-2xl p-4 sm:p-6 overflow-hidden"
       >
-        {activeStation === "caesar" && <CaesarStation />}
-        {activeStation === "vigenere" && <VigenereStation />}
-        {activeStation === "primes" && <PrimeSieveGrid />}
-        {activeStation === "modular" && <ModularClock />}
-        {activeStation === "rsa" && <RsaFlowVisualizer />}
-        {activeStation === "attacks" && <AttacksStation />}
-        {activeStation === "comparison" && <CipherComparisonPanel />}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeStation}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            {activeStation === "caesar" && <CaesarStation />}
+            {activeStation === "vigenere" && <VigenereStation />}
+            {activeStation === "primes" && <PrimeSieveGrid />}
+            {activeStation === "modular" && <ModularClock />}
+            {activeStation === "rsa" && <RsaFlowVisualizer />}
+            {activeStation === "attacks" && <AttacksStation />}
+            {activeStation === "comparison" && <CipherComparisonPanel />}
+          </motion.div>
+        </AnimatePresence>
       </section>
     </div>
   );

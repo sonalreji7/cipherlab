@@ -7,9 +7,13 @@ import {
   modPowWithSteps,
   modularMultiplicationPairs,
 } from "@/lib/crypto/numberTheory";
+import { useTheme } from "@/lib/theme";
 import { PlaybackControls, type PlaybackSpeed } from "./PlaybackControls";
 
 export function ModularClock() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   // 1. Number Clock state
   const [clockMod, setClockMod] = useState(12);
   const [clockA, setClockA] = useState(7);
@@ -100,10 +104,10 @@ export function ModularClock() {
         <div className="lab-panel rounded-xl p-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 Modular Clock (ℤ_{clockResult.m})
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Arithmetic wraps around the clock every {clockResult.m} steps.
               </p>
             </div>
@@ -113,10 +117,10 @@ export function ModularClock() {
                   key={op}
                   type="button"
                   onClick={() => setClockOp(op)}
-                  className={`rounded px-2.5 py-1 font-mono text-xs ${
+                  className={`rounded px-2.5 py-1 font-mono text-xs transition ${
                     clockOp === op
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                      : "border border-slate-800 bg-slate-900 text-slate-400"
+                      ? "border border-amber-500/40 bg-amber-500/15 font-semibold text-amber-800 dark:text-amber-300"
+                      : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
                   }`}
                 >
                   {op === "add" ? "a + b" : "a × b"}
@@ -127,36 +131,38 @@ export function ModularClock() {
 
           <div className="grid grid-cols-3 gap-2 font-mono text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">a = {clockA}</span>
+              <span className="text-slate-600 dark:text-slate-400">a = {clockA}</span>
               <input
                 type="range"
                 min={0}
                 max={30}
                 value={clockA}
                 onChange={(e) => setClockA(Number(e.target.value))}
-                className="w-full accent-emerald-400"
+                className="w-full accent-emerald-600 dark:accent-emerald-400"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">b = {clockB}</span>
+              <span className="text-slate-600 dark:text-slate-400">b = {clockB}</span>
               <input
                 type="range"
                 min={0}
                 max={30}
                 value={clockB}
                 onChange={(e) => setClockB(Number(e.target.value))}
-                className="w-full accent-cyan-400"
+                className="w-full accent-cyan-600 dark:accent-cyan-400"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">mod m = {clockMod}</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                mod m = {clockMod}
+              </span>
               <input
                 type="range"
                 min={5}
                 max={24}
                 value={clockMod}
                 onChange={(e) => setClockMod(Number(e.target.value))}
-                className="w-full accent-amber-400"
+                className="w-full accent-amber-600 dark:accent-amber-400"
               />
             </label>
           </div>
@@ -167,8 +173,8 @@ export function ModularClock() {
                 cx="110"
                 cy="110"
                 r="86"
-                fill="rgba(15,23,42,0.75)"
-                stroke="rgba(148,163,184,0.25)"
+                fill={isDark ? "rgba(15,23,42,0.75)" : "rgba(255,255,255,0.95)"}
+                stroke={isDark ? "rgba(148,163,184,0.25)" : "rgba(15,23,42,0.16)"}
                 strokeWidth="1.5"
               />
               {Array.from({ length: clockResult.m }, (_, i) => {
@@ -185,15 +191,15 @@ export function ModularClock() {
                           y1="110"
                           x2={x}
                           y2={y}
-                          stroke="#f59e0b"
+                          stroke={isDark ? "#f59e0b" : "#d97706"}
                           strokeWidth="2.5"
                         />
                         <circle
                           cx={x}
                           cy={y}
                           r="12"
-                          fill="rgba(245,158,11,0.25)"
-                          stroke="#f59e0b"
+                          fill={isDark ? "rgba(245,158,11,0.25)" : "rgba(245,158,11,0.2)"}
+                          stroke={isDark ? "#f59e0b" : "#d97706"}
                           strokeWidth="1.5"
                         />
                       </>
@@ -204,7 +210,9 @@ export function ModularClock() {
                       textAnchor="middle"
                       dominantBaseline="central"
                       className={`font-mono text-[10px] font-bold ${
-                        isResult ? "fill-amber-300" : "fill-slate-300"
+                        isResult
+                          ? "fill-amber-700 dark:fill-amber-300"
+                          : "fill-slate-700 dark:fill-slate-300"
                       }`}
                     >
                       {i}
@@ -212,18 +220,23 @@ export function ModularClock() {
                   </g>
                 );
               })}
-              <circle cx="110" cy="110" r="4" fill="#f59e0b" />
+              <circle cx="110" cy="110" r="4" fill={isDark ? "#f59e0b" : "#d97706"} />
             </svg>
 
             <div className="space-y-1.5 font-mono text-xs">
-              <p className="text-slate-300">
+              <p className="text-slate-700 dark:text-slate-300">
                 Raw: {clockA} {clockOp === "add" ? "+" : "×"} {clockB} ={" "}
-                <span className="text-cyan-300">{clockResult.raw}</span>
+                <span className="font-semibold text-cyan-700 dark:text-cyan-300">
+                  {clockResult.raw}
+                </span>
               </p>
-              <p className="text-slate-300">
-                Full wraps: <span className="text-slate-100">{clockResult.wraps}</span>
+              <p className="text-slate-700 dark:text-slate-300">
+                Full wraps:{" "}
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  {clockResult.wraps}
+                </span>
               </p>
-              <p className="text-base font-bold text-amber-300">
+              <p className="text-base font-bold text-amber-700 dark:text-amber-300">
                 ≡ {clockResult.rem} (mod {clockResult.m})
               </p>
             </div>
@@ -233,35 +246,39 @@ export function ModularClock() {
         {/* Panel 2: Modular Multiplication Circle */}
         <div className="lab-panel rounded-xl p-4 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
               Modular Multiplication Circle
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Draws chord i → (i × k) mod m. Prime moduli and generators create crisp modular envelopes.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 font-mono text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">Multiplier k = {circleMult}</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                Multiplier k = {circleMult}
+              </span>
               <input
                 type="range"
                 min={2}
                 max={25}
                 value={circleMult}
                 onChange={(e) => setCircleMult(Number(e.target.value))}
-                className="w-full accent-cyan-400"
+                className="w-full accent-cyan-600 dark:accent-cyan-400"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Points m = {circleMod}</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                Points m = {circleMod}
+              </span>
               <input
                 type="range"
                 min={12}
                 max={97}
                 value={circleMod}
                 onChange={(e) => setCircleMod(Number(e.target.value))}
-                className="w-full accent-emerald-400"
+                className="w-full accent-emerald-600 dark:accent-emerald-400"
               />
             </label>
           </div>
@@ -272,8 +289,8 @@ export function ModularClock() {
                 cx="120"
                 cy="120"
                 r="98"
-                fill="rgba(8,13,22,0.9)"
-                stroke="rgba(6,182,212,0.3)"
+                fill={isDark ? "rgba(8,13,22,0.9)" : "rgba(255,255,255,0.95)"}
+                stroke={isDark ? "rgba(6,182,212,0.3)" : "rgba(14,116,144,0.28)"}
                 strokeWidth="1.2"
               />
               {circlePairs.map((pair) => {
@@ -286,7 +303,7 @@ export function ModularClock() {
                     y1={(120 + 96 * Math.sin(a1)).toFixed(2)}
                     x2={(120 + 96 * Math.cos(a2)).toFixed(2)}
                     y2={(120 + 96 * Math.sin(a2)).toFixed(2)}
-                    stroke="rgba(16, 185, 129, 0.45)"
+                    stroke={isDark ? "rgba(16, 185, 129, 0.45)" : "rgba(5, 150, 105, 0.45)"}
                     strokeWidth="1"
                   />
                 );
@@ -301,10 +318,10 @@ export function ModularClock() {
         <div className="lab-panel rounded-xl p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 Modular Inverse (Extended Euclid)
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Solves a · x ≡ 1 (mod m) via Bézout&apos;s identity a·x + m·y = gcd(a, m).
               </p>
             </div>
@@ -318,14 +335,14 @@ export function ModularClock() {
                     return Math.min(inverseData.steps.length, current + 1);
                   })
                 }
-                className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-200 hover:border-slate-500"
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500"
               >
                 Step
               </button>
               <button
                 type="button"
                 onClick={() => setInvStep(0)}
-                className="rounded border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-xs text-slate-400 hover:text-slate-200"
+                className="rounded border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs text-slate-600 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-slate-200"
               >
                 Reset
               </button>
@@ -334,7 +351,7 @@ export function ModularClock() {
 
           <div className="grid grid-cols-2 gap-3 font-mono text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">Value a</span>
+              <span className="text-slate-600 dark:text-slate-400">Value a</span>
               <input
                 type="text"
                 value={invA}
@@ -342,11 +359,11 @@ export function ModularClock() {
                   setInvA(e.target.value);
                   setInvStep(null);
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Modulus m</span>
+              <span className="text-slate-600 dark:text-slate-400">Modulus m</span>
               <input
                 type="text"
                 value={invM}
@@ -354,28 +371,31 @@ export function ModularClock() {
                   setInvM(e.target.value);
                   setInvStep(null);
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
           </div>
 
           {inverseData ? (
             <div className="space-y-2.5">
-              <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-xs">
+              <div className="rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-950">
                 {inverseData.inverse !== null ? (
-                  <p className="text-emerald-300">
-                    Inverse exists: <span className="font-bold">{invA}⁻¹ ≡ {inverseData.inverse.toString()} (mod {invM})</span>
+                  <p className="text-emerald-700 dark:text-emerald-300">
+                    Inverse exists:{" "}
+                    <span className="font-bold">
+                      {invA}⁻¹ ≡ {inverseData.inverse.toString()} (mod {invM})
+                    </span>
                   </p>
                 ) : (
-                  <p className="text-rose-300">
+                  <p className="text-rose-700 dark:text-rose-300">
                     No inverse: gcd({invA}, {invM}) = {inverseData.gcd.toString()} ≠ 1
                   </p>
                 )}
               </div>
 
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-800">
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left font-mono text-[11px]">
-                  <thead className="bg-slate-900 text-slate-400">
+                  <thead className="bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                     <tr>
                       <th className="px-2 py-1.5">Step</th>
                       <th className="px-2 py-1.5">q</th>
@@ -383,15 +403,24 @@ export function ModularClock() {
                       <th className="px-2 py-1.5">s</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
                     {inverseData.steps.slice(0, effectiveInvStep).map((st) => (
-                      <tr key={st.stepIndex} className="bg-slate-950/70 text-slate-200">
-                        <td className="px-2 py-1 text-slate-500">{st.stepIndex + 1}</td>
-                        <td className="px-2 py-1 text-amber-300">{st.quotient.toString()}</td>
+                      <tr
+                        key={st.stepIndex}
+                        className="bg-white text-slate-800 dark:bg-slate-950/70 dark:text-slate-200"
+                      >
+                        <td className="px-2 py-1 text-slate-400 dark:text-slate-500">
+                          {st.stepIndex + 1}
+                        </td>
+                        <td className="px-2 py-1 font-semibold text-amber-700 dark:text-amber-300">
+                          {st.quotient.toString()}
+                        </td>
                         <td className="px-2 py-1">
                           {st.oldR.toString()} → {st.r.toString()}
                         </td>
-                        <td className="px-2 py-1 text-cyan-300">{st.s.toString()}</td>
+                        <td className="px-2 py-1 font-semibold text-cyan-700 dark:text-cyan-300">
+                          {st.s.toString()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -399,24 +428,26 @@ export function ModularClock() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-rose-300">Enter valid integers with m &gt; 1.</p>
+            <p className="text-xs text-rose-700 dark:text-rose-300">
+              Enter valid integers with m &gt; 1.
+            </p>
           )}
         </div>
 
         {/* Panel 4: Fast Exponentiation (Square-and-Multiply) Stepper */}
         <div className="lab-panel rounded-xl p-4 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
               Fast Exponentiation (Square &amp; Multiply)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Computes base^exp mod n in O(log exp) steps by scanning bits of the exponent.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 font-mono text-xs">
             <label className="space-y-1">
-              <span className="text-slate-400">Base</span>
+              <span className="text-slate-600 dark:text-slate-400">Base</span>
               <input
                 type="text"
                 value={expBase}
@@ -425,11 +456,11 @@ export function ModularClock() {
                   setExpStep(0);
                   setExpPlaying(false);
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Exponent</span>
+              <span className="text-slate-600 dark:text-slate-400">Exponent</span>
               <input
                 type="text"
                 value={expPower}
@@ -438,11 +469,11 @@ export function ModularClock() {
                   setExpStep(0);
                   setExpPlaying(false);
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-slate-400">Modulus</span>
+              <span className="text-slate-600 dark:text-slate-400">Modulus</span>
               <input
                 type="text"
                 value={expMod}
@@ -451,7 +482,7 @@ export function ModularClock() {
                   setExpStep(0);
                   setExpPlaying(false);
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
           </div>
@@ -479,19 +510,21 @@ export function ModularClock() {
                 totalSteps={expData.steps.length}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-xs">
-                <span className="text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-slate-800 dark:bg-slate-950">
+                <span className="text-slate-700 dark:text-slate-300">
                   Binary exponent:{" "}
-                  <span className="text-amber-300">{expData.binaryExponent}</span>
+                  <span className="font-semibold text-amber-700 dark:text-amber-300">
+                    {expData.binaryExponent}
+                  </span>
                 </span>
-                <span className="text-emerald-300 font-bold">
+                <span className="font-bold text-emerald-700 dark:text-emerald-300">
                   Result: {expData.result.toString()}
                 </span>
               </div>
 
-              <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-800">
+              <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left font-mono text-[11px]">
-                  <thead className="bg-slate-900 text-slate-400">
+                  <thead className="bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                     <tr>
                       <th className="px-2 py-1.5">Bit</th>
                       <th className="px-2 py-1.5">Square (acc²)</th>
@@ -499,15 +532,20 @@ export function ModularClock() {
                       <th className="px-2 py-1.5">New Acc</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
                     {expData.steps.slice(0, expStep).map((st) => (
-                      <tr key={st.stepIndex} className="bg-slate-950/80 text-slate-200">
-                        <td className="px-2 py-1 font-bold text-amber-300">{st.bit}</td>
+                      <tr
+                        key={st.stepIndex}
+                        className="bg-white text-slate-800 dark:bg-slate-950/80 dark:text-slate-200"
+                      >
+                        <td className="px-2 py-1 font-bold text-amber-700 dark:text-amber-300">
+                          {st.bit}
+                        </td>
                         <td className="px-2 py-1">{st.afterSquare.toString()}</td>
-                        <td className="px-2 py-1 text-cyan-300">
+                        <td className="px-2 py-1 font-semibold text-cyan-700 dark:text-cyan-300">
                           {st.didMultiply ? "Yes (bit=1)" : "Skip"}
                         </td>
-                        <td className="px-2 py-1 font-bold text-emerald-300">
+                        <td className="px-2 py-1 font-bold text-emerald-700 dark:text-emerald-300">
                           {st.afterMultiply.toString()}
                         </td>
                       </tr>
@@ -517,7 +555,9 @@ export function ModularClock() {
               </div>
             </>
           ) : (
-            <p className="text-xs text-rose-300">Enter valid non-negative integers (modulus &gt; 0).</p>
+            <p className="text-xs text-rose-700 dark:text-rose-300">
+              Enter valid non-negative integers (modulus &gt; 0).
+            </p>
           )}
         </div>
       </div>
