@@ -2,31 +2,44 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f3f6fb;
+  /* Swiss Cryptography Studio — Light Palette */
+  --background: #f5f7fc;
   --foreground: #0f172a;
   --surface: rgba(255, 255, 255, 0.94);
-  --surface-elevated: rgba(248, 250, 252, 0.96);
-  --surface-muted: #e2e8f0;
-  --border-subtle: rgba(15, 23, 42, 0.11);
-  --border-strong: rgba(15, 23, 42, 0.2);
-  --grid-line: rgba(15, 23, 42, 0.045);
-  --glow-a: rgba(16, 185, 129, 0.09);
-  --glow-b: rgba(14, 116, 144, 0.08);
-  --card-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --surface-elevated: #ffffff;
+  --surface-inset: #f0f4fa;
+  --surface-muted: #e5ebf5;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(79, 70, 229, 0.28);
+  --grid-line: rgba(79, 70, 229, 0.045);
+  --glow-a: rgba(79, 70, 229, 0.11);
+  --glow-b: rgba(13, 148, 136, 0.1);
+  --glow-c: rgba(217, 119, 6, 0.07);
+  --card-shadow:
+    0 20px 44px -26px rgba(15, 23, 42, 0.2),
+    0 2px 6px -1px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --panel-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14);
 }
 
 html.dark {
-  --background: #060a12;
-  --foreground: #e8eef8;
-  --surface: rgba(13, 20, 34, 0.9);
-  --surface-elevated: rgba(9, 14, 25, 0.85);
-  --surface-muted: #131d2e;
-  --border-subtle: rgba(148, 163, 184, 0.17);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --grid-line: rgba(148, 163, 184, 0.04);
-  --glow-a: rgba(16, 185, 129, 0.1);
-  --glow-b: rgba(6, 182, 212, 0.09);
-  --card-shadow: 0 22px 48px -26px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Quantum Vault Studio — Dark Palette */
+  --background: #070910;
+  --foreground: #edf2ff;
+  --surface: rgba(13, 18, 32, 0.9);
+  --surface-elevated: rgba(17, 24, 42, 0.92);
+  --surface-inset: #0a0f1d;
+  --surface-muted: #18223a;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(129, 140, 248, 0.35);
+  --grid-line: rgba(129, 140, 248, 0.045);
+  --glow-a: rgba(99, 102, 241, 0.16);
+  --glow-b: rgba(20, 184, 166, 0.13);
+  --glow-c: rgba(245, 158, 11, 0.08);
+  --card-shadow:
+    0 24px 56px -28px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --panel-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.7);
 }
 
 @theme inline {
@@ -41,17 +54,18 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   background-image:
-    radial-gradient(circle at 12% 8%, var(--glow-a), transparent 38%),
-    radial-gradient(circle at 88% 18%, var(--glow-b), transparent 40%),
+    radial-gradient(circle at 10% 6%, var(--glow-a), transparent 36%),
+    radial-gradient(circle at 90% 14%, var(--glow-b), transparent 38%),
+    radial-gradient(circle at 50% 95%, var(--glow-c), transparent 42%),
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-  transition: background-color 220ms ease, color 220ms ease;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  transition: background-color 240ms ease, color 240ms ease;
 }
 
 /* Accessible focus outlines across both themes */
 :focus-visible {
-  outline: 2px solid #10b981;
+  outline: 2px solid #6366f1;
   outline-offset: 2px;
 }
 
@@ -59,12 +73,26 @@ body {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--card-shadow);
-  backdrop-filter: blur(10px);
-  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .lab-panel {
   background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--panel-shadow);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 200ms ease;
+}
+
+.lab-inset {
+  background-color: var(--surface-inset);
   border: 1px solid var(--border-subtle);
   transition: background-color 220ms ease, border-color 220ms ease;
 }

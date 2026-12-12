@@ -8,7 +8,9 @@ import {
   createRsaKeyPairFromPrimes,
   generateRsaKeyPair,
   rsaDecrypt,
+  rsaDecryptWithSteps,
   rsaEncrypt,
+  rsaEncryptWithSteps,
 } from "@/lib/crypto/rsa";
 import {
   decryptRsaOaep,
@@ -19,12 +21,14 @@ import {
 import { PlaybackControls, type PlaybackSpeed } from "./PlaybackControls";
 import {
   AlertTriangle,
+  ArrowRight,
   Cpu,
   FileSignature,
   KeyRound,
   Lock,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Unlock,
   UserCheck,
   UserX,
@@ -85,10 +89,10 @@ export function RsaFlowVisualizer() {
   }, [pInput, qInput, eInput]);
 
   const cryptoResult = useMemo(() => {
-    if (!keySetup.keys) return { output: null, error: null };
+    if (!keySetup.keys) return { output: null, trace: null, error: null };
     const trimmed = valueInput.trim();
     if (!/^-?\d+$/.test(trimmed)) {
-      return { output: null, error: "Enter an integer message or ciphertext." };
+      return { output: null, trace: null, error: "Enter an integer message or ciphertext." };
     }
     try {
       const val = BigInt(trimmed);
@@ -96,10 +100,15 @@ export function RsaFlowVisualizer() {
         mode === "encrypt"
           ? rsaEncrypt(val, keySetup.keys.e, keySetup.keys.n)
           : rsaDecrypt(val, keySetup.keys.d, keySetup.keys.n);
-      return { output, error: null };
+      const trace =
+        mode === "encrypt"
+          ? rsaEncryptWithSteps(val, keySetup.keys.e, keySetup.keys.n)
+          : rsaDecryptWithSteps(val, keySetup.keys.d, keySetup.keys.n);
+      return { output, trace, error: null };
     } catch (err) {
       return {
         output: null,
+        trace: null,
         error: err instanceof Error ? err.message : "RSA operation failed.",
       };
     }
@@ -129,13 +138,14 @@ export function RsaFlowVisualizer() {
     setQInput(generated.q.toString());
     setEInput(generated.e.toString());
     setValueInput("65");
+    setMode("encrypt");
     setStepIndex(1);
     setPacketStage("alice");
   };
 
   const handleRunOaepDemo = async () => {
     if (!isWebCryptoAvailable()) {
-      setOaepError("Web Crypto API (crypto.subtle) requires a secure context (HTTPS or localhost).");
+      setOaepError("Web Crypto API (crypto.subtle) requires HTTPS or localhost.");
       return;
     }
     setOaepBusy(true);
@@ -160,40 +170,71 @@ export function RsaFlowVisualizer() {
 
   const rsaSteps = keys
     ? [
-        { label: "1. Choose Prime p", value: `p = ${keys.p}` },
-        { label: "2. Choose Prime q", value: `q = ${keys.q}` },
-        { label: "3. Modulus n = p × q", value: `n = ${keys.n}` },
-        { label: "4. Totient φ(n) = (p−1)(q−1)", value: `φ(n) = ${keys.phi}` },
-        { label: "5. Public Exponent e", value: `e = ${keys.e} (gcd(e, φ(n)) = 1)` },
-        { label: "6. Private Exponent d = e⁻¹ mod φ(n)", value: `d = ${keys.d}` },
+        {
+          label: "1. Prime p (Secret)",
+          value: `p = ${keys.p}`,
+          detail: "Distinct prime factor #1",
+        },
+        {
+          label: "2. Prime q (Secret)",
+          value: `q = ${keys.q}`,
+          detail: "Distinct prime factor #2",
+        },
+        {
+          label: "3. Public Modulus n = p × q",
+          value: `n = ${keys.n}`,
+          detail: `${keys.bitLength}-bit message ring [0, ${keys.n - 1n}]`,
+        },
+        {
+          label: "4. Totient φ(n) = (p−1)(q−1)",
+          value: `φ(n) = ${keys.phi}`,
+          detail: `Counts coprime units in ℤ_${keys.n}`,
+        },
+        {
+          label: "5. Public Exponent e",
+          value: `e = ${keys.e}`,
+          detail: `Verified gcd(${keys.e}, ${keys.phi}) = 1`,
+        },
+        {
+          label: "6. Private Exponent d = e⁻¹ mod φ(n)",
+          value: `d = ${keys.d}`,
+          detail: `(${keys.e} × ${keys.d}) mod ${keys.phi} = 1 ✓`,
+        },
       ]
     : [];
+
+  const totientPct = keys
+    ? Number(((Number(keys.phi) / Number(keys.n)) * 100).toFixed(1))
+    : 0;
+
+  const packetLeftPercent =
+    packetStage === "alice" ? "8%" : packetStage === "eve" ? "50%" : "92%";
 
   return (
     <div className="space-y-6">
       {/* Security Disclaimer Banner */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
+        className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
       >
         <AlertTriangle
           className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
           aria-hidden="true"
         />
         <div className="space-y-1">
-          <p className="font-semibold text-amber-800 dark:text-amber-300">
+          <p className="font-bold text-amber-800 dark:text-amber-300">
             Educational Textbook RSA Notice
           </p>
           <p className="leading-relaxed opacity-90">{RSA_SECURITY_NOTICE}</p>
         </div>
       </div>
 
-      {/* Controls & Key Generation */}
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <div className="lab-panel rounded-xl p-4 space-y-4">
+      {/* Controls & Key Generation Pipeline */}
+      <div className="grid gap-6 lg:grid-cols-[1.08fr_1fr]">
+        <div className="lab-panel rounded-2xl p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-              Key Generation Parameters
+            <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+              Keysmith Pipeline (p, q → n, φ(n) → e, d)
             </h3>
             <div className="flex gap-2">
               <button
@@ -205,14 +246,14 @@ export function RsaFlowVisualizer() {
                   setMode("encrypt");
                   setValueInput("65");
                 }}
-                className="rounded border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-700 hover:border-emerald-500/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 hover:border-indigo-500/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               >
                 Canonical (61, 53, 17)
               </button>
               <button
                 type="button"
                 onClick={handleGenerateRandom}
-                className="rounded border border-cyan-600/35 bg-cyan-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-cyan-800 hover:bg-cyan-500/25 dark:border-cyan-500/40 dark:text-cyan-300"
+                className="rounded-lg border border-teal-600/35 bg-teal-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-teal-800 hover:bg-teal-500/25 dark:border-teal-400/40 dark:text-teal-200"
               >
                 Random Primes
               </button>
@@ -226,7 +267,7 @@ export function RsaFlowVisualizer() {
                 type="text"
                 value={pInput}
                 onChange={(e) => setPInput(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
             <label className="space-y-1">
@@ -235,7 +276,7 @@ export function RsaFlowVisualizer() {
                 type="text"
                 value={qInput}
                 onChange={(e) => setQInput(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
             <label className="space-y-1">
@@ -244,13 +285,13 @@ export function RsaFlowVisualizer() {
                 type="text"
                 value={eInput}
                 onChange={(e) => setEInput(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
           </div>
 
           {keySetup.error && (
-            <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
+            <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
               {keySetup.error}
             </p>
           )}
@@ -275,49 +316,83 @@ export function RsaFlowVisualizer() {
               setStepIndex(0);
               setPacketStage("alice");
             }}
+            onSeek={(s) => {
+              setIsPlaying(false);
+              setStepIndex(s);
+              setPacketStage(s <= 3 ? "alice" : s <= 5 ? "eve" : "bob");
+            }}
             speed={speed}
             onSpeedChange={setSpeed}
             currentStep={stepIndex}
             totalSteps={TOTAL_RSA_STEPS}
           />
 
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {rsaSteps.map((st, idx) => {
               const revealed = idx < stepIndex;
               return (
-                <div
+                <motion.div
                   key={st.label}
-                  className={`rounded-lg border px-3 py-2 font-mono text-xs transition-all duration-200 ${
+                  animate={{ opacity: revealed ? 1 : 0.45, scale: revealed ? 1 : 0.985 }}
+                  transition={{ duration: 0.2 }}
+                  className={`rounded-xl border px-3 py-2.5 font-mono text-xs ${
                     revealed
-                      ? "border-emerald-500/35 bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+                      ? "border-indigo-500/35 bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100"
                       : "border-slate-200 bg-slate-100/60 text-slate-400 dark:border-slate-800/60 dark:bg-slate-950/30 dark:text-slate-600"
                   }`}
                 >
-                  <div className="text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                  <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
                     {st.label}
                   </div>
-                  <div className="mt-0.5 font-bold text-amber-700 dark:text-amber-300">
-                    {revealed ? st.value : "Pending step..."}
+                  <div className="mt-0.5 text-sm font-extrabold text-amber-700 dark:text-amber-300">
+                    {revealed ? st.value : "Locked step..."}
                   </div>
-                </div>
+                  <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                    {revealed ? st.detail : "Advance stepper to compute"}
+                  </div>
+                </motion.div>
               );
             })}
           </div>
+
+          {/* Concrete Euler Totient Coprime Ratio Bar */}
+          {keys && stepIndex >= 4 && (
+            <div className="lab-inset rounded-xl p-3 font-mono text-[11px] space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-teal-700 dark:text-teal-300">
+                  COPRIME KEYSPACE φ(n) / n
+                </span>
+                <span className="text-slate-700 dark:text-slate-300">
+                  {keys.phi.toString()} / {keys.n.toString()} ({totientPct}%)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-rose-500/20">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-400"
+                  style={{ width: `${Math.max(10, Math.min(100, totientPct))}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                Removes {(keys.n - keys.phi).toString()} numbers sharing factor {keys.p.toString()} or{" "}
+                {keys.q.toString()}, leaving φ(n) = {keys.phi.toString()} invertible trapdoor units.
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* Encrypt / Decrypt Workbench */}
-        <div className="lab-panel rounded-xl p-4 space-y-4">
+        {/* Encrypt / Decrypt Workbench & Animated Channel */}
+        <div className="lab-panel rounded-2xl p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
               Encrypt &amp; Decrypt Message
             </h3>
-            <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-mono dark:border-slate-700 dark:bg-slate-950">
+            <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-mono dark:border-slate-700 dark:bg-slate-950">
               <button
                 type="button"
                 onClick={() => setMode("encrypt")}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`rounded-lg px-2.5 py-1 transition ${
                   mode === "encrypt"
-                    ? "bg-emerald-500/20 font-semibold text-emerald-800 dark:text-emerald-300"
+                    ? "bg-indigo-600 font-semibold text-white dark:bg-indigo-500"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
@@ -326,9 +401,9 @@ export function RsaFlowVisualizer() {
               <button
                 type="button"
                 onClick={() => setMode("decrypt")}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`rounded-lg px-2.5 py-1 transition ${
                   mode === "decrypt"
-                    ? "bg-cyan-500/20 font-semibold text-cyan-800 dark:text-cyan-300"
+                    ? "bg-teal-600 font-semibold text-white dark:bg-teal-500 dark:text-slate-950"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
@@ -340,7 +415,7 @@ export function RsaFlowVisualizer() {
           <label className="block space-y-1.5 font-mono text-xs">
             <span className="text-slate-700 dark:text-slate-300">
               {mode === "encrypt"
-                ? `Integer Plaintext m (must satisfy 0 ≤ m < ${keys ? keys.n.toString() : "n"})`
+                ? `Integer Plaintext m (0 ≤ m < ${keys ? keys.n.toString() : "n"})`
                 : `Integer Ciphertext c (0 ≤ c < ${keys ? keys.n.toString() : "n"})`}
             </span>
             <input
@@ -348,7 +423,7 @@ export function RsaFlowVisualizer() {
               inputMode="numeric"
               value={valueInput}
               onChange={(e) => setValueInput(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </label>
 
@@ -359,7 +434,7 @@ export function RsaFlowVisualizer() {
                 setMode("encrypt");
                 setValueInput("65");
               }}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-emerald-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               ASCII &apos;A&apos; (65)
             </button>
@@ -369,7 +444,7 @@ export function RsaFlowVisualizer() {
                 setMode("encrypt");
                 setValueInput("72");
               }}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-emerald-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-slate-700 transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               ASCII &apos;H&apos; (72)
             </button>
@@ -380,7 +455,7 @@ export function RsaFlowVisualizer() {
                   setMode("encrypt");
                   setValueInput(keys.n.toString());
                 }}
-                className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+                className="rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
               >
                 Test Wrap Trap (m = n)
               </button>
@@ -390,40 +465,69 @@ export function RsaFlowVisualizer() {
           {cryptoResult.error && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/50 bg-rose-500/10 p-3 text-xs text-rose-800 dark:text-rose-200"
+              className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-3 text-xs text-rose-800 dark:text-rose-200"
             >
               {cryptoResult.error}
             </div>
           )}
 
-          {keys && cryptoResult.output !== null && (
-            <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-white p-3.5 font-mono dark:bg-slate-950/90">
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                {mode === "encrypt"
-                  ? `c = ${valueInput}^${keys.e} mod ${keys.n}`
-                  : `m = ${valueInput}^${keys.d} mod ${keys.n}`}
+          {keys && cryptoResult.output !== null && cryptoResult.trace && (
+            <div className="space-y-2.5 rounded-xl border border-teal-500/40 bg-white p-3.5 font-mono dark:bg-slate-950/90">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>
+                  {mode === "encrypt"
+                    ? `c = ${valueInput}^${keys.e} mod ${keys.n}`
+                    : `m = ${valueInput}^${keys.d} mod ${keys.n}`}
+                </span>
+                <span className="rounded bg-indigo-500/12 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                  {cryptoResult.trace.steps.length} square-and-multiply ops
+                </span>
               </div>
-              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
+              <div className="text-2xl font-extrabold text-teal-700 dark:text-teal-300">
                 {mode === "encrypt" ? "c" : "m"} = {cryptoResult.output.toString()}
               </div>
+
+              {/* Concrete Binary Trace Preview */}
+              <div className="lab-inset flex flex-wrap items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-400">
+                <Sparkles className="h-3 w-3 text-amber-500 shrink-0" aria-hidden="true" />
+                <span>Bits ({cryptoResult.trace.binaryExponent}):</span>
+                {cryptoResult.trace.steps.slice(0, 8).map((st) => (
+                  <span
+                    key={st.stepIndex}
+                    className={`rounded px-1.5 py-0.5 font-semibold ${
+                      st.didMultiply
+                        ? "bg-teal-500/15 text-teal-800 dark:text-teal-200"
+                        : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    }`}
+                  >
+                    b={st.bit}→{st.afterMultiply.toString()}
+                  </span>
+                ))}
+                {cryptoResult.trace.steps.length > 8 && (
+                  <span>…({cryptoResult.trace.steps.length} total)</span>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   setValueInput(cryptoResult.output!.toString());
                   setMode(mode === "encrypt" ? "decrypt" : "encrypt");
+                  setPacketStage(mode === "encrypt" ? "bob" : "alice");
                 }}
-                className="mt-1 rounded border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 hover:border-cyan-500/50 dark:border-slate-700 dark:bg-slate-900 dark:text-cyan-300"
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/35 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-500/20 dark:text-indigo-300"
               >
-                Send output to {mode === "encrypt" ? "Decrypt" : "Encrypt"} →
+                <span>Send output to {mode === "encrypt" ? "Decrypt" : "Encrypt"}</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
           )}
 
-          {/* Alice, Bob & Eve Animation */}
+          {/* Animated Alice -> Eve -> Bob Signal Wire */}
           <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3 dark:border-slate-800 dark:bg-slate-950/90">
-            <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-slate-500 dark:text-slate-400">
-                ALICE → EVE (INTERCEPT) → BOB
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                PUBLIC CHANNEL ANIMATION
               </span>
               <div className="flex gap-1">
                 {(["alice", "eve", "bob"] as const).map((stage) => (
@@ -431,10 +535,10 @@ export function RsaFlowVisualizer() {
                     key={stage}
                     type="button"
                     onClick={() => setPacketStage(stage)}
-                    className={`rounded px-2 py-0.5 uppercase transition ${
+                    className={`rounded-md px-2 py-0.5 uppercase transition ${
                       packetStage === stage
-                        ? "border border-amber-500/40 bg-amber-500/15 font-semibold text-amber-800 dark:text-amber-300"
-                        : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+                        ? "border border-amber-500/50 bg-amber-500/15 font-bold text-amber-800 dark:text-amber-300"
+                        : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
                     }`}
                   >
                     {stage}
@@ -443,27 +547,55 @@ export function RsaFlowVisualizer() {
               </div>
             </div>
 
+            {/* Traveling Packet Track */}
+            <div className="relative h-8 flex items-center px-2">
+              <div className="h-1 w-full rounded-full bg-gradient-to-r from-indigo-500/40 via-rose-500/40 to-teal-500/40" />
+              <motion.div
+                animate={{ left: packetLeftPercent }}
+                transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                style={{ transform: "translate(-50%, -50%)" }}
+                className={`absolute top-1/2 flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold shadow-md ${
+                  packetStage === "eve"
+                    ? "border-rose-500 bg-rose-600 text-white"
+                    : packetStage === "alice"
+                      ? "border-indigo-500 bg-indigo-600 text-white"
+                      : "border-teal-500 bg-teal-600 text-white dark:text-slate-950"
+                }`}
+              >
+                {packetStage === "bob" ? (
+                  <Unlock className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                )}
+                <span>
+                  {keys && cryptoResult.output !== null
+                    ? packetStage === "bob"
+                      ? `m = ${mode === "encrypt" ? valueInput : cryptoResult.output}`
+                      : `c = ${mode === "encrypt" ? cryptoResult.output : valueInput}`
+                    : "Packet"}
+                </span>
+              </motion.div>
+            </div>
+
             <div className="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
               <motion.div
-                animate={{
-                  scale: packetStage === "alice" ? 1.03 : 1,
-                }}
+                animate={{ scale: packetStage === "alice" ? 1.03 : 1 }}
                 transition={{ type: "spring", stiffness: 320, damping: 24 }}
-                className={`rounded-lg border p-2.5 transition-colors ${
+                className={`rounded-xl border p-2.5 transition-colors ${
                   packetStage === "alice"
-                    ? "border-emerald-500/70 bg-emerald-500/10"
+                    ? "border-indigo-500/70 bg-indigo-500/12"
                     : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/80"
                 }`}
               >
                 <UserCheck
-                  className="mx-auto mb-1 h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                  className="mx-auto mb-1 h-4 w-4 text-indigo-600 dark:text-indigo-400"
                   aria-hidden="true"
                 />
-                <div className="font-bold text-emerald-700 dark:text-emerald-300">Alice</div>
-                <div className="mt-1 text-slate-600 dark:text-slate-400">
-                  Locks with Public (n, e)
+                <div className="font-bold text-indigo-700 dark:text-indigo-300">Alice</div>
+                <div className="mt-1 text-[10px] text-slate-600 dark:text-slate-400">
+                  Locks with (n, e)
                 </div>
-                <div className="mt-1 truncate font-semibold text-cyan-700 dark:text-cyan-300">
+                <div className="mt-1 truncate font-bold text-slate-800 dark:text-slate-200">
                   {keys && cryptoResult.output !== null
                     ? mode === "encrypt"
                       ? `c = ${cryptoResult.output}`
@@ -473,13 +605,11 @@ export function RsaFlowVisualizer() {
               </motion.div>
 
               <motion.div
-                animate={{
-                  scale: packetStage === "eve" ? 1.03 : 1,
-                }}
+                animate={{ scale: packetStage === "eve" ? 1.03 : 1 }}
                 transition={{ type: "spring", stiffness: 320, damping: 24 }}
-                className={`rounded-lg border p-2.5 transition-colors ${
+                className={`rounded-xl border p-2.5 transition-colors ${
                   packetStage === "eve"
-                    ? "border-rose-500/70 bg-rose-500/10"
+                    ? "border-rose-500/70 bg-rose-500/12"
                     : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/80"
                 }`}
               >
@@ -488,35 +618,33 @@ export function RsaFlowVisualizer() {
                   aria-hidden="true"
                 />
                 <div className="font-bold text-rose-700 dark:text-rose-300">Eve</div>
-                <div className="mt-1 text-slate-600 dark:text-slate-400">
-                  Only sees (n, e, c)
+                <div className="mt-1 text-[10px] text-slate-600 dark:text-slate-400">
+                  Sees (n, e, c) only
                 </div>
-                <div className="mt-1 flex items-center justify-center gap-1 font-semibold text-rose-700 dark:text-rose-400">
+                <div className="mt-1 flex items-center justify-center gap-1 font-bold text-rose-700 dark:text-rose-400">
                   <Lock className="h-3 w-3" aria-hidden="true" />
-                  <span>No d!</span>
+                  <span>Blocked (No d)</span>
                 </div>
               </motion.div>
 
               <motion.div
-                animate={{
-                  scale: packetStage === "bob" ? 1.03 : 1,
-                }}
+                animate={{ scale: packetStage === "bob" ? 1.03 : 1 }}
                 transition={{ type: "spring", stiffness: 320, damping: 24 }}
-                className={`rounded-lg border p-2.5 transition-colors ${
+                className={`rounded-xl border p-2.5 transition-colors ${
                   packetStage === "bob"
-                    ? "border-cyan-500/70 bg-cyan-500/10"
+                    ? "border-teal-500/70 bg-teal-500/12"
                     : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/80"
                 }`}
               >
                 <KeyRound
-                  className="mx-auto mb-1 h-4 w-4 text-cyan-600 dark:text-cyan-400"
+                  className="mx-auto mb-1 h-4 w-4 text-teal-600 dark:text-teal-400"
                   aria-hidden="true"
                 />
-                <div className="font-bold text-cyan-700 dark:text-cyan-300">Bob</div>
-                <div className="mt-1 text-slate-600 dark:text-slate-400">
-                  Unlocks with Private d
+                <div className="font-bold text-teal-700 dark:text-teal-300">Bob</div>
+                <div className="mt-1 text-[10px] text-slate-600 dark:text-slate-400">
+                  Unlocks with d
                 </div>
-                <div className="mt-1 flex items-center justify-center gap-1 truncate font-semibold text-emerald-700 dark:text-emerald-300">
+                <div className="mt-1 flex items-center justify-center gap-1 truncate font-bold text-teal-700 dark:text-teal-300">
                   <Unlock className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>
                     {keys && cryptoResult.output !== null
@@ -557,15 +685,14 @@ export function RsaFlowVisualizer() {
 
             return (
               <>
-                {/* Digital Signatures */}
-                <div className="lab-panel rounded-xl p-4 space-y-3">
+                <div className="lab-panel rounded-2xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <FileSignature
-                        className="h-5 w-5 text-cyan-600 dark:text-cyan-400"
+                        className="h-5 w-5 text-indigo-600 dark:text-indigo-400"
                         aria-hidden="true"
                       />
-                      <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                         RSA Digital Signature (Sign with d, Verify with e)
                       </h3>
                     </div>
@@ -582,15 +709,12 @@ export function RsaFlowVisualizer() {
                     </button>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Signatures reverse the key roles: Bob signs integer digest m with{" "}
-                    <span className="font-mono font-semibold">d</span>; anyone with public{" "}
-                    <span className="font-mono font-semibold">(n, e)</span> checks{" "}
-                    <span className="font-mono">s^e mod n ≡ m</span>.
+                    Reversing the exponents authenticates sender identity: Bob signs digest m using private <span className="font-mono font-semibold">d</span>; anyone verifies <span className="font-mono font-semibold">s^e mod n ≡ m</span>.
                   </p>
                   <div
-                    className={`rounded-lg border p-3 font-mono text-xs space-y-1 ${
+                    className={`rounded-xl border p-3 font-mono text-xs space-y-1 ${
                       sigValid
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+                        ? "border-teal-500/40 bg-teal-500/10 text-teal-900 dark:text-teal-200"
                         : "border-rose-500/40 bg-rose-500/10 text-rose-900 dark:text-rose-200"
                     }`}
                   >
@@ -612,16 +736,15 @@ export function RsaFlowVisualizer() {
                   </div>
                 </div>
 
-                {/* Ciphertext Malleability Tamper */}
-                <div className="lab-panel rounded-xl p-4 space-y-3">
+                <div className="lab-panel rounded-2xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <ShieldAlert
                         className="h-5 w-5 text-rose-600 dark:text-rose-400"
                         aria-hidden="true"
                       />
-                      <h3 className="text-sm font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                        Live Malleability Attack (Unpadded RSA)
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                        Live Malleability Attack (Why Padding Matters)
                       </h3>
                     </div>
                     <div className="flex items-center gap-1 font-mono text-[11px]">
@@ -631,7 +754,7 @@ export function RsaFlowVisualizer() {
                           key={factor}
                           type="button"
                           onClick={() => setTamperFactor(factor)}
-                          className={`rounded px-2 py-0.5 transition ${
+                          className={`rounded-md px-2 py-0.5 transition ${
                             tamperFactor === factor
                               ? "border border-rose-500/50 bg-rose-500/15 font-bold text-rose-800 dark:text-rose-200"
                               : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
@@ -645,9 +768,9 @@ export function RsaFlowVisualizer() {
                   <p className="text-xs text-slate-600 dark:text-slate-400">
                     Without knowing <span className="font-mono">d</span> or{" "}
                     <span className="font-mono">m</span>, Eve multiplies intercepted ciphertext c by{" "}
-                    <span className="font-mono">{tamperFactor}^e mod n</span>, silently altering Bob&apos;s decrypted message!
+                    <span className="font-mono">{tamperFactor}^e mod n</span>, forging Bob&apos;s decrypted output!
                   </p>
-                  <div className="rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs space-y-1 dark:border-slate-800 dark:bg-slate-950">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs space-y-1 dark:border-slate-800 dark:bg-slate-950">
                     <div className="text-slate-600 dark:text-slate-400">
                       Original m = {validMsg.toString()} → c = {validCipher.toString()}
                     </div>
@@ -669,45 +792,41 @@ export function RsaFlowVisualizer() {
 
       {/* Real-world Web Crypto RSA-OAEP 2048-bit + Shor's Algorithm */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="lab-panel rounded-xl p-4 space-y-3">
+        <div className="lab-panel rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck
-                className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
+                className="h-5 w-5 text-teal-600 dark:text-teal-400"
                 aria-hidden="true"
               />
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                Real-World Demo: Web Crypto RSA-OAEP (2048-bit)
+              <h3 className="text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                Real-World Web Crypto RSA-OAEP (2048-bit)
               </h3>
             </div>
             <button
               type="button"
               onClick={handleRunOaepDemo}
               disabled={oaepBusy}
-              className="rounded-lg border border-emerald-600/35 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/25 active:scale-[0.98] disabled:opacity-50 dark:border-emerald-500/40 dark:text-emerald-300"
+              className="rounded-xl border border-teal-600/35 bg-teal-500/15 px-3 py-1.5 font-mono text-xs font-semibold text-teal-800 transition hover:bg-teal-500/25 active:scale-[0.98] disabled:opacity-50 dark:border-teal-400/40 dark:text-teal-200"
             >
-              {oaepBusy ? "Running..." : "Generate & Encrypt Twice"}
+              {oaepBusy ? "Generating..." : "Generate & Encrypt Twice"}
             </button>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Unlike deterministic textbook RSA,{" "}
-            <span className="font-semibold text-slate-900 dark:text-slate-200">
-              RSA-OAEP (SHA-256)
-            </span>{" "}
-            injects random padding before exponentiation—encrypting the exact same message twice yields completely different 256-byte ciphertexts.
+            Unlike deterministic textbook RSA, <span className="font-semibold text-slate-900 dark:text-slate-100">RSA-OAEP (SHA-256)</span> injects random padding before exponentiation—encrypting the exact same message twice yields completely different 256-byte ciphertexts.
           </p>
           <input
             type="text"
             value={oaepMessage}
             onChange={(e) => setOaepMessage(e.target.value)}
             aria-label="Message for Web Crypto RSA-OAEP demo"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
           {oaepError && <p className="text-xs text-rose-700 dark:text-rose-300">{oaepError}</p>}
           {oaepCipher1 && (
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 font-mono text-[11px] dark:border-slate-800 dark:bg-slate-950">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 font-mono text-[11px] dark:border-slate-800 dark:bg-slate-950">
               <div>
-                <span className="font-semibold text-cyan-700 dark:text-cyan-400">
+                <span className="font-bold text-indigo-700 dark:text-indigo-300">
                   Ciphertext #1 (Base64):{" "}
                 </span>
                 <span className="break-all text-slate-700 dark:text-slate-300">
@@ -715,41 +834,41 @@ export function RsaFlowVisualizer() {
                 </span>
               </div>
               <div>
-                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                <span className="font-bold text-amber-700 dark:text-amber-300">
                   Ciphertext #2 (Base64):{" "}
                 </span>
                 <span className="break-all text-slate-700 dark:text-slate-300">
                   {oaepCipher2.slice(0, 72)}…
                 </span>
               </div>
-              <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+              <div className="font-bold text-teal-700 dark:text-teal-300">
                 Decrypted #1: &quot;{oaepDecrypted}&quot; (Identical plaintext, randomized ciphertexts!)
               </div>
             </div>
           )}
         </div>
 
-        <div className="lab-panel rounded-xl p-4 space-y-3">
+        <div className="lab-panel rounded-2xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+            <Cpu className="h-5 w-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
               Quantum Threat: Shor&apos;s Algorithm
             </h3>
           </div>
           <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             {SHORS_ALGORITHM_NOTE}
           </p>
-          <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
-            <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-950">
+          <div className="grid grid-cols-2 gap-2.5 pt-1 font-mono text-[11px]">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950">
               <div className="text-slate-500 dark:text-slate-400">Classical (GNFS)</div>
-              <div className="mt-1 font-bold text-emerald-700 dark:text-emerald-300">
+              <div className="mt-1 font-extrabold text-teal-700 dark:text-teal-300">
                 Sub-exponential
               </div>
-              <div className="text-slate-500">2048-bit stays safe today</div>
+              <div className="text-slate-500">2048-bit remains secure today</div>
             </div>
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-2.5">
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/8 p-3">
               <div className="text-slate-500 dark:text-slate-400">Quantum (Shor&apos;s)</div>
-              <div className="mt-1 font-bold text-rose-700 dark:text-rose-300">
+              <div className="mt-1 font-extrabold text-rose-700 dark:text-rose-300">
                 Polynomial O((log N)³)
               </div>
               <div className="text-slate-500">Breaks RSA &amp; ECC at scale</div>

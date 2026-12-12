@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Interactive MCA-level cryptography laboratory connecting number theory, algorithms, and cybersecurity.",
     start_url: "/",
     display: "standalone",
-    background_color: "#060a10",
-    theme_color: "#060a10",
+    background_color: "#070910",
+    theme_color: "#070910",
     icons: [
       {
         src: "/icons/icon.svg",

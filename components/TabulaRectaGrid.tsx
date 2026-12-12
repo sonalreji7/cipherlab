@@ -64,7 +64,7 @@ export function TabulaRectaGrid({
                   <span
                     className={`font-bold ${
                       isRevealed
-                        ? "text-emerald-700 dark:text-emerald-400"
+                        ? "text-teal-700 dark:text-teal-300"
                         : "text-slate-400 dark:text-slate-600"
                     }`}
                   >
@@ -122,8 +122,8 @@ export function TabulaRectaGrid({
                 <div
                   className={`flex h-5 items-center justify-center rounded font-mono text-[10px] font-bold transition-colors ${
                     isRowActive
-                      ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
-                      : "text-emerald-700 dark:text-emerald-400/80"
+                      ? "bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white"
+                      : "text-indigo-700 dark:text-indigo-300/80"
                   }`}
                 >
                   {rowChar}
@@ -145,7 +145,7 @@ export function TabulaRectaGrid({
                       key={`${rowIdx}-${colIdx}`}
                       className={`flex h-5 items-center justify-center font-mono text-[10px] transition-colors duration-150 ${
                         isIntersection
-                          ? "rounded bg-cyan-600 font-extrabold text-white shadow-[0_0_12px_rgba(6,182,212,0.55)] dark:bg-cyan-400 dark:text-slate-950"
+                          ? "rounded bg-teal-600 font-extrabold text-white shadow-[0_0_12px_rgba(20,184,166,0.55)] dark:bg-teal-400 dark:text-slate-950"
                           : isInPath
                             ? "bg-slate-200/80 text-slate-900 dark:bg-slate-800/90 dark:text-slate-100"
                             : isRowActive || activeCol === colIdx

@@ -293,7 +293,7 @@ export function GameWorkspace() {
     setExhibitionActive(false);
     setFeedback({
       ok: true,
-      text: `Saved ${entry.callsign} (${entry.score} pts) to local exhibition leaderboard.`,
+      text: `Saved ${entry.callsign} (${entry.score} pts) to the exhibition leaderboard.`,
     });
   };
 
@@ -319,7 +319,7 @@ export function GameWorkspace() {
     setExhibitionSecondsLeft(EXHIBITION_DURATION_SEC);
     setExhibitionScore(0);
     setExhibitionCleared([]);
-    setFeedback({ ok: true, text: "Local scores, badges, and leaderboard reset." });
+    setFeedback({ ok: true, text: "Scores, badges, and exhibition leaderboard reset." });
   };
 
   const caesarPreview = useMemo(
@@ -381,7 +381,7 @@ export function GameWorkspace() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/lab?station=${activeMission.labStation}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/25 active:scale-[0.98] dark:border-emerald-500/40 dark:text-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/12 px-3.5 py-2 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-500/20 active:scale-[0.98] dark:border-indigo-400/40 dark:text-indigo-200"
             >
               <FlaskConical className="h-4 w-4" aria-hidden="true" />
               <span>Inspect in Lab</span>
@@ -392,7 +392,7 @@ export function GameWorkspace() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 active:scale-[0.98] dark:text-rose-300"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Local Data</span>
+              <span>Reset Progress</span>
             </button>
           </div>
         </div>
@@ -484,13 +484,20 @@ export function GameWorkspace() {
               key={m.id}
               type="button"
               onClick={() => handleSelectMission(m.id)}
-              className={`rounded-xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
+              className={`relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
                 active
-                  ? "border-amber-500/70 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.14)]"
-                  : "border-slate-200 bg-white/80 hover:-translate-y-0.5 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/75 dark:hover:border-slate-700"
+                  ? "border-amber-500/70 shadow-[0_0_24px_rgba(245,158,11,0.16)]"
+                  : "border-slate-200 bg-white/85 hover:-translate-y-0.5 hover:border-amber-400/45 dark:border-slate-800 dark:bg-slate-950/75 dark:hover:border-slate-700"
               }`}
             >
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase">
+              {active && (
+                <motion.span
+                  layoutId="cipherlab-mission-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 bg-gradient-to-br from-amber-500/15 via-indigo-500/8 to-transparent dark:from-amber-500/20 dark:via-indigo-500/12"
+                />
+              )}
+              <div className="relative z-10 flex items-center justify-between font-mono text-[10px] uppercase">
                 <span className="font-semibold text-amber-700 dark:text-amber-300">
                   Mission 0{m.number}
                 </span>
@@ -508,10 +515,10 @@ export function GameWorkspace() {
                   ))}
                 </span>
               </div>
-              <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="relative z-10 mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                 {m.title}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="relative z-10 mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                 {p.completed ? `Best: ${p.bestScore} pts` : "Locked / Unsolved"}
               </div>
             </button>
@@ -1029,8 +1036,8 @@ export function GameWorkspace() {
                   Exhibition Leaderboard
                 </h2>
               </div>
-              <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                LOCAL
+              <span className="font-mono text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                TOP 10
               </span>
             </div>
 

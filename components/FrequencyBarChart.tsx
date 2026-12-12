@@ -40,7 +40,7 @@ export function FrequencyBarChart({ text, height = 260 }: FrequencyBarChartProps
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
         <span>LETTER FREQUENCY DISTRIBUTION (A–Z)</span>
-        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+        <span className="font-semibold text-indigo-700 dark:text-indigo-300">
           {analysis.totalLetters} alphabetic character(s) analyzed
         </span>
       </div>
@@ -77,14 +77,14 @@ export function FrequencyBarChart({ text, height = 260 }: FrequencyBarChartProps
             <Legend wrapperStyle={{ fontSize: "11px" }} />
             <Bar
               dataKey="Observed"
-              fill={isDark ? "#06b6d4" : "#0891b2"}
-              radius={[3, 3, 0, 0]}
+              fill={isDark ? "#818cf8" : "#4f46e5"}
+              radius={[4, 4, 0, 0]}
             />
             <Bar
               dataKey="English"
-              fill={isDark ? "#10b981" : "#059669"}
-              radius={[3, 3, 0, 0]}
-              opacity={0.8}
+              fill={isDark ? "#2dd4bf" : "#0d9488"}
+              radius={[4, 4, 0, 0]}
+              opacity={0.85}
             />
           </BarChart>
         </ResponsiveContainer>

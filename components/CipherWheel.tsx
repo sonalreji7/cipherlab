@@ -117,24 +117,24 @@ export function CipherWheel({
             cx="180"
             cy="180"
             r="164"
-            fill={isDark ? "rgba(15, 23, 42, 0.78)" : "rgba(241, 245, 249, 0.95)"}
-            stroke={isDark ? "rgba(16, 185, 129, 0.28)" : "rgba(5, 150, 105, 0.35)"}
+            fill={isDark ? "rgba(15, 23, 42, 0.8)" : "rgba(241, 245, 255, 0.95)"}
+            stroke={isDark ? "rgba(129, 140, 248, 0.35)" : "rgba(79, 70, 229, 0.35)"}
             strokeWidth="1.5"
           />
           <circle
             cx="180"
             cy="180"
             r="122"
-            fill={isDark ? "rgba(10, 16, 28, 0.94)" : "rgba(255, 255, 255, 0.98)"}
-            stroke={isDark ? "rgba(6, 182, 212, 0.38)" : "rgba(14, 116, 144, 0.35)"}
+            fill={isDark ? "rgba(10, 15, 29, 0.96)" : "rgba(255, 255, 255, 0.98)"}
+            stroke={isDark ? "rgba(45, 212, 191, 0.42)" : "rgba(13, 148, 136, 0.38)"}
             strokeWidth="1.5"
           />
           <circle
             cx="180"
             cy="180"
             r="74"
-            fill={isDark ? "#070b12" : "#f8fafc"}
-            stroke={isDark ? "rgba(245, 158, 11, 0.38)" : "rgba(180, 83, 9, 0.35)"}
+            fill={isDark ? "#070910" : "#f8fafc"}
+            stroke={isDark ? "rgba(251, 191, 36, 0.4)" : "rgba(217, 119, 6, 0.35)"}
             strokeWidth="1.5"
           />
 
@@ -168,8 +168,8 @@ export function CipherWheel({
                       cx={x}
                       cy={y}
                       r="13"
-                      fill={isDark ? "rgba(16, 185, 129, 0.25)" : "rgba(16, 185, 129, 0.2)"}
-                      stroke={isDark ? "#10b981" : "#059669"}
+                      fill={isDark ? "rgba(129, 140, 248, 0.25)" : "rgba(79, 70, 229, 0.16)"}
+                      stroke={isDark ? "#818cf8" : "#4f46e5"}
                       strokeWidth="1.5"
                     />
                   )}
@@ -181,7 +181,7 @@ export function CipherWheel({
                     transform={`rotate(${-outerRotationDeg} ${x} ${y})`}
                     className={`font-mono text-[13px] font-bold ${
                       isHighlighted
-                        ? "fill-emerald-700 dark:fill-emerald-300"
+                        ? "fill-indigo-700 dark:fill-indigo-300"
                         : "fill-slate-800 dark:fill-slate-200"
                     }`}
                   >
@@ -222,8 +222,8 @@ export function CipherWheel({
                       cx={x}
                       cy={y}
                       r="12"
-                      fill={isDark ? "rgba(6, 182, 212, 0.28)" : "rgba(8, 145, 178, 0.18)"}
-                      stroke={isDark ? "#06b6d4" : "#0e7490"}
+                      fill={isDark ? "rgba(45, 212, 191, 0.28)" : "rgba(13, 148, 136, 0.18)"}
+                      stroke={isDark ? "#2dd4bf" : "#0d9488"}
                       strokeWidth="1.5"
                     />
                   )}
@@ -235,8 +235,8 @@ export function CipherWheel({
                     transform={`rotate(${-innerRotationDeg} ${x} ${y})`}
                     className={`font-mono text-[12px] font-bold ${
                       isHighlighted
-                        ? "fill-cyan-800 dark:fill-cyan-200"
-                        : "fill-cyan-700 dark:fill-cyan-400/90"
+                        ? "fill-teal-800 dark:fill-teal-200"
+                        : "fill-teal-700 dark:fill-teal-300/90"
                     }`}
                   >
                     {letter}
@@ -267,7 +267,7 @@ export function CipherWheel({
             x="180"
             y="214"
             textAnchor="middle"
-            className="fill-emerald-700 dark:fill-emerald-300 font-mono text-[11px] font-semibold"
+            className="fill-indigo-700 dark:fill-indigo-300 font-mono text-[11px] font-semibold"
           >
             {mode === "encrypt"
               ? `A → ${ALPHABET[normalizedShift]}`

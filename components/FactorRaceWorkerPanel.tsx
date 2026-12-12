@@ -112,8 +112,8 @@ export function FactorRaceWorkerPanel({
             </p>
           </div>
         </div>
-        <span className="rounded-full border border-cyan-600/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-cyan-800 dark:border-cyan-500/30 dark:text-cyan-300">
-          MEASURED BROWSER TIMING
+        <span className="rounded-full border border-teal-600/30 bg-teal-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-teal-800 dark:border-teal-400/30 dark:text-teal-300">
+          MEASURED EXECUTION TIMING
         </span>
       </div>
 
@@ -172,8 +172,8 @@ export function FactorRaceWorkerPanel({
       {result && (
         <div className="grid gap-3 sm:grid-cols-2">
           {result.rho && (
-            <div className="rounded-xl border border-emerald-500/35 bg-white p-3 font-mono text-xs space-y-1 dark:bg-slate-950/90">
-              <div className="flex items-center justify-between font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-xl border border-teal-500/35 bg-white p-3 font-mono text-xs space-y-1 dark:bg-slate-950/90">
+              <div className="flex items-center justify-between font-bold text-teal-700 dark:text-teal-300">
                 <span className="flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                   Pollard&apos;s Rho

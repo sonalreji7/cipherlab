@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "CipherLab: Can You Break It?",
   description:
-    "Interactive MCA-level cryptography laboratory connecting number theory, algorithms, and cybersecurity. 100% client-side.",
+    "Interactive MCA-level cryptography laboratory connecting number theory, modular arithmetic, RSA, and cybersecurity.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -28,8 +28,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#060a12" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f6fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#070910" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f7fc" },
   ],
 };
 

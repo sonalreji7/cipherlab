@@ -198,21 +198,21 @@ export function CipherComparisonPanel() {
           </div>
 
           {/* Live Measured Timing Section */}
-          <div className="rounded-xl border border-emerald-500/35 bg-white p-3.5 space-y-2.5 dark:bg-slate-950/90">
+          <div className="rounded-xl border border-teal-500/35 bg-white p-3.5 space-y-2.5 dark:bg-slate-950/90">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-mono text-xs">
                 <Gauge
-                  className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                  className="h-4 w-4 text-teal-600 dark:text-teal-400"
                   aria-hidden="true"
                 />
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                  MEASURED (Live Local Browser Benchmark)
+                <span className="font-semibold text-teal-700 dark:text-teal-300">
+                  MEASURED (Live CPU Benchmark)
                 </span>
               </div>
               <button
                 type="button"
                 onClick={runLiveMeasurement}
-                className="rounded-lg border border-emerald-600/35 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/25 active:scale-[0.98] dark:border-emerald-500/40 dark:text-emerald-200"
+                className="rounded-lg border border-teal-600/35 bg-teal-500/15 px-3 py-1 font-mono text-xs font-semibold text-teal-800 transition hover:bg-teal-500/25 active:scale-[0.98] dark:border-teal-400/40 dark:text-teal-200"
               >
                 Measure Now
               </button>
@@ -221,7 +221,7 @@ export function CipherComparisonPanel() {
               <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                 <div className="rounded bg-slate-100 p-2 dark:bg-slate-900">
                   <div className="text-slate-500 dark:text-slate-400">Caesar (26 shifts)</div>
-                  <div className="font-bold text-emerald-700 dark:text-emerald-300">
+                  <div className="font-bold text-teal-700 dark:text-teal-300">
                     {measuredBenchmark.caesarMs.toFixed(3)} ms (Measured)
                   </div>
                 </div>
@@ -229,14 +229,14 @@ export function CipherComparisonPanel() {
                   <div className="text-slate-500 dark:text-slate-400">
                     RSA 34-bit Pollard Rho
                   </div>
-                  <div className="font-bold text-cyan-700 dark:text-cyan-300">
+                  <div className="font-bold text-indigo-700 dark:text-indigo-300">
                     {measuredBenchmark.rsa28BitMs.toFixed(2)} ms (Measured)
                   </div>
                 </div>
               </div>
             ) : (
               <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                Click &quot;Measure Now&quot; to time real Caesar brute-force and 34-bit RSA factoring on your CPU.
+                Click &quot;Measure Now&quot; to time real Caesar brute-force and 34-bit RSA factoring.
               </p>
             )}
           </div>
@@ -278,8 +278,8 @@ export function CipherComparisonPanel() {
                   type="monotone"
                   dataKey="gnfsBits"
                   name="GNFS Security (bits)"
-                  stroke={isDark ? "#06b6d4" : "#0891b2"}
-                  fill={isDark ? "rgba(6,182,212,0.22)" : "rgba(8,145,178,0.18)"}
+                  stroke={isDark ? "#818cf8" : "#4f46e5"}
+                  fill={isDark ? "rgba(129,140,248,0.22)" : "rgba(79,70,229,0.18)"}
                   strokeWidth={2}
                 />
               </AreaChart>

@@ -180,6 +180,10 @@ function CaesarStation() {
             setIsPlaying(false);
             setStepIndex(0);
           }}
+          onSeek={(s) => {
+            setIsPlaying(false);
+            setStepIndex(s);
+          }}
           speed={speed}
           onSpeedChange={setSpeed}
           currentStep={effectiveStep}
@@ -374,6 +378,10 @@ function VigenereStation() {
                 setIsPlaying(false);
                 setStepIndex(0);
               }}
+              onSeek={(s) => {
+                setIsPlaying(false);
+                setStepIndex(s);
+              }}
               speed={speed}
               onSpeedChange={setSpeed}
               currentStep={effectiveStep}
@@ -490,6 +498,10 @@ function AttacksStation() {
             onReset={() => {
               setIsPlaying(false);
               setSweepShift(0);
+            }}
+            onSeek={(s) => {
+              setIsPlaying(false);
+              setSweepShift(s);
             }}
             speed={speed}
             onSpeedChange={setSpeed}
@@ -613,11 +625,11 @@ export function LabWorkspace() {
       {/* Lab Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:text-emerald-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-1 font-mono text-xs font-semibold text-indigo-800 dark:border-indigo-400/35 dark:text-indigo-200">
             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
             <span>FREE EXPLORATION LAB · NO SCORES OR TIMERS</span>
           </div>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Interactive Cryptography Workbench
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -652,19 +664,26 @@ export function LabWorkspace() {
               type="button"
               aria-selected={active}
               onClick={() => handleSelectStation(station.id)}
-              className={`relative rounded-xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
+              className={`relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-200 active:scale-[0.98] ${
                 active
-                  ? "border-emerald-500/60 bg-emerald-500/10 shadow-[0_0_20px_rgba(16,185,129,0.14)]"
-                  : "border-slate-200 bg-white/80 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-950/70 dark:hover:border-slate-700 dark:hover:bg-slate-900/70"
+                  ? "border-indigo-500/60 shadow-[0_0_24px_rgba(99,102,241,0.18)]"
+                  : "border-slate-200 bg-white/85 hover:-translate-y-0.5 hover:border-indigo-400/40 hover:bg-white dark:border-slate-800 dark:bg-slate-950/75 dark:hover:border-slate-700 dark:hover:bg-slate-900/75"
               }`}
             >
-              <div className="font-mono text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
+              {active && (
+                <motion.span
+                  layoutId="cipherlab-station-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 bg-gradient-to-br from-indigo-500/14 via-teal-500/10 to-transparent dark:from-indigo-500/22 dark:via-teal-500/14"
+                />
+              )}
+              <div className="relative z-10 font-mono text-[10px] font-bold uppercase text-indigo-700 dark:text-indigo-300">
                 Station 0{station.number}
               </div>
-              <div className="mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+              <div className="relative z-10 mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
                 {station.title}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="relative z-10 mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">
                 {station.subtitle}
               </div>
             </button>
