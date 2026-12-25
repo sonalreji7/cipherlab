@@ -1,6 +1,6 @@
 # CipherLab: Can You Break It?
 
-An MCA-level interactive cryptography laboratory connecting number theory, algorithms, and cybersecurity. Everything runs **100% client-side** in the browser with zero backend, database, login, or AI API dependencies.
+An  interactive cryptography laboratory connecting number theory, algorithms, and cybersecurity. Everything runs **100% client-side** in the browser with zero backend, database, login, or AI API dependencies.
 
 > **Live Demo:** _[Deploy on Vercel — Zero Configuration](https://cipherlab-demo.vercel.app)_ *(replace with your deployment URL after `vercel` deploy)*
 
